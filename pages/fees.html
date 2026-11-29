@@ -33,7 +33,6 @@
 
 <main class="container">
 
-  <!-- FILTERS -->
   <section class="section-card">
     <h2>Fee Management</h2>
     <p class="muted">Filter students to manage fee payments.</p>
@@ -60,7 +59,6 @@
     </div>
   </section>
 
-  <!-- FEE SUMMARY -->
   <section class="section-card">
     <h3>Student Fee Summary</h3>
     <div id="studentFeeInfo" class="muted">
@@ -68,7 +66,6 @@
     </div>
   </section>
 
-  <!-- ADD PAYMENT -->
   <section class="section-card">
     <h2>Record Fee Payment</h2>
 
@@ -104,7 +101,6 @@
     </form>
   </section>
 
-  <!-- PAYMENT HISTORY -->
   <section class="section-card">
     <h2>Payment History</h2>
     <p class="muted">
@@ -176,12 +172,10 @@ function getWhatsAppNumber(student) {
   let number = String(student?.whatsapp || "")
     .replace(/\D/g, "");
 
-  // Indian mobile number: add country code.
   if (number.length === 10) {
     number = "91" + number;
   }
 
-  // Already includes Indian country code.
   if (number.length === 12 && number.startsWith("91")) {
     return number;
   }
@@ -191,15 +185,48 @@ function getWhatsAppNumber(student) {
 
 function buildFeeMessage(student, payment, updated = false) {
 
-  const date = new Date(
-    payment.date + "T00:00:00"
-  ).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric"
-  });
+  function formatDate(dateValue) {
+
+    if (!dateValue) return "-";
+
+    return new Date(dateValue + "T00:00:00")
+      .toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric"
+      });
+  }
+
+  // Get previous payments, excluding the current payment.
+  const previousPayments = allPayments
+    .filter(p =>
+      String(p.studentId) === String(student.id) &&
+      String(p.id) !== String(payment.id)
+    )
+    .sort((a, b) =>
+      String(a.date || "").localeCompare(String(b.date || ""))
+    );
+
+  const previousPaid = previousPayments.reduce(
+    (sum, p) => sum + Number(p.amount || 0), 0
+  );
+
+  const currentAmount = Number(payment.amount || 0);
+
+  const totalPaid = previousPaid + currentAmount;
+
+  const totalFees = Number(student.totalFees || 0);
+
+  const remaining = totalFees - totalPaid;
+
+  const previousPaymentLines = previousPayments.length
+    ? previousPayments.map((p, index) =>
+        `${index + 1}. ${money(p.amount)} - ${p.mode || "-"} - ${formatDate(p.date)}`
+      )
+    : ["None"];
 
   const message = [
+
     updated
       ? "UPDATED FEE PAYMENT RECEIPT"
       : "FEE PAYMENT RECEIPT",
@@ -207,44 +234,45 @@ function buildFeeMessage(student, payment, updated = false) {
     "",
     "Dear Parent,",
     "",
-    updated
-      ? "The fee payment details have been updated in our records."
-      : "We are pleased to inform you that Shivam Tutorials has received your fee payment.",
-
-    "",
     "Student Name: " + student.name,
-    "Class: " + (student.className || "-"),
-    "Board: " + (student.board || "-"),
-    "Amount Received: " + money(payment.amount),
-    "Payment Date: " + date,
-    "Payment Mode: " + (payment.mode || "-"),
-
-    payment.notes
-      ? "Receipt / Notes: " + payment.notes
-      : "",
-
     "",
-    "Thank you for your payment.",
+    "Total Fees: " + money(totalFees),
+    "",
+    "Previous Payments:",
+    ...previousPaymentLines,
+    "",
+    "Amount Received: " + money(currentAmount) +
+      " - " + (payment.mode || "-") +
+      " - " + formatDate(payment.date),
+    "",
+    "Total Fees Paid: " + money(totalPaid),
+    "",
+    "Fees Remaining: " + money(remaining),
+    "",
+    "SHIVAM TUTORIALS"
 
-    "SHIVAM TUTORIALS",
-    "Education with Excellence • Since 2019"
-  ].filter(line => line !== "").join("\n");
+  ];
 
-  return message;
+  return message.join("\n");
 }
 
 async function offerWhatsApp(payment, updated = false) {
+
+  // Refresh payment history before building receipt.
+  allPayments = await DB.getAll("payments");
 
   const student = students.find(
     s => String(s.id) === String(payment.studentId)
   );
 
   if (!student) {
+
     await Swal.fire(
       "Student Not Found",
       "Payment saved, but the student record could not be found.",
       "warning"
     );
+
     return;
   }
 
@@ -315,9 +343,7 @@ async function offerWhatsApp(payment, updated = false) {
     `,
 
     showConfirmButton: false,
-
     showCancelButton: true,
-
     cancelButtonText: "Close"
 
   });
@@ -662,8 +688,6 @@ async function renderPayments() {
 
     const actionCell = document.createElement("td");
 
-    // EDIT
-
     const editButton = document.createElement("button");
 
     editButton.type = "button";
@@ -674,8 +698,6 @@ async function renderPayments() {
     editButton.addEventListener("click", () => {
       editPayment(payment.id);
     });
-
-    // DELETE
 
     const deleteButton = document.createElement("button");
 
@@ -688,8 +710,6 @@ async function renderPayments() {
     deleteButton.addEventListener("click", () => {
       deletePayment(payment.id);
     });
-
-    // WHATSAPP
 
     const whatsappButton = document.createElement("button");
 
@@ -832,7 +852,6 @@ $("paymentForm").addEventListener("submit", async e => {
     await updateStudentInfo();
     await renderPayments();
 
-    // Offer WhatsApp receipt after saving.
     await offerWhatsApp(payment, false);
 
   } catch (error) {
@@ -1047,13 +1066,11 @@ async function editPayment(paymentId) {
 
     };
 
-    // Update same payment ID, never create duplicate.
     await DB.put("payments", updatedPayment);
 
     await updateStudentInfo();
     await renderPayments();
 
-    // Offer updated WhatsApp receipt.
     await offerWhatsApp(updatedPayment, true);
 
   } catch (error) {
@@ -1126,7 +1143,6 @@ async function deletePayment(paymentId) {
     await updateStudentInfo();
     await renderPayments();
 
-    // No WhatsApp notification on deletion.
     Swal.fire(
       "Deleted",
       "Payment entry deleted successfully.",

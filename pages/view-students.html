@@ -8,6 +8,60 @@
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .filter-grid .form-group { margin: 0; }
+    .result-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 18px 0 12px;
+    }
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .pagination button {
+      min-width: 38px;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .pagination button.current {
+      background: #b71c1c;
+      color: #fff;
+      border-color: #b71c1c;
+    }
+    .pagination button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+    .page-size {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .page-size select {
+      padding: 7px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    .table-wrap { overflow-x: auto; }
+    .data-table { min-width: 620px; }
+  </style>
 </head>
 <body>
 
@@ -31,29 +85,86 @@
 <main class="container">
   <section class="section-card">
     <h2>Student Records</h2>
-    <p class="muted">Select a student to view their profile.</p>
+    <p class="muted">Search and filter students by standard, board or status.</p>
 
-    <div class="form-group" style="margin-top:15px">
-      <label>Search Student</label>
-      <input id="search" placeholder="Search by name or student ID">
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="search">Search Student</label>
+        <input id="search" type="search"
+               placeholder="Name or WhatsApp number">
+      </div>
+
+      <div class="form-group">
+        <label for="classFilter">Filter Standard</label>
+        <select id="classFilter">
+          <option value="All">All Standards</option>
+          <option>Nursery</option>
+          <option>Junior KG</option>
+          <option>Senior KG</option>
+          <option>1st</option>
+          <option>2nd</option>
+          <option>3rd</option>
+          <option>4th</option>
+          <option>5th</option>
+          <option>6th</option>
+          <option>7th</option>
+          <option>8th</option>
+          <option>9th</option>
+          <option>10th</option>
+          <option>11th PCM</option>
+          <option>11th PCMB</option>
+          <option>12th PCM</option>
+          <option>12th PCMB</option>
+          <option>Diploma</option>
+          <option>Degree</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="boardFilter">Filter Board</label>
+        <select id="boardFilter">
+          <option value="All">All Boards</option>
+          <option value="SSC">SSC</option>
+          <option value="CBSE">CBSE</option>
+          <option value="ICSE">ICSE</option>
+          <option value="Other">Other</option>
+          <option value="None">Not Specified</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="statusFilter">Filter Status</label>
+        <select id="statusFilter">
+          <option value="All">All Students</option>
+          <option value="Active">Active</option>
+          <option value="Deactive">Deactive</option>
+        </select>
+      </div>
     </div>
 
-    <div class="form-group">
-      <label>Filter Status</label>
-      <select id="statusFilter">
-        <option value="All">All Students</option>
-        <option value="Active">Active</option>
-        <option value="Deactive">Deactive</option>
-      </select>
+    <div class="result-bar">
+      <strong id="resultCount">Loading students...</strong>
+
+      <div class="page-size">
+        <label for="pageSize">Show:</label>
+        <select id="pageSize">
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+          <option value="All">All</option>
+        </select>
+      </div>
     </div>
 
-    <div style="overflow-x:auto">
+    <div class="table-wrap">
       <table class="data-table">
         <thead>
           <tr>
             <th>Student ID</th>
             <th>Name</th>
             <th>Class</th>
+            <th>Board</th>
+            <th>WhatsApp</th>
             <th>Status</th>
             <th>Profile</th>
           </tr>
@@ -61,6 +172,8 @@
         <tbody id="studentRows"></tbody>
       </table>
     </div>
+
+    <div id="pagination" class="pagination"></div>
   </section>
 </main>
 
@@ -72,69 +185,191 @@
 <script src="../js/database.js"></script>
 <script>
   let allStudents = [];
+  let currentPage = 1;
+
+  const searchInput = document.getElementById("search");
+  const classFilter = document.getElementById("classFilter");
+  const boardFilter = document.getElementById("boardFilter");
+  const statusFilter = document.getElementById("statusFilter");
+  const pageSizeSelect = document.getElementById("pageSize");
+
+  function normalise(value) {
+    return String(value || "").trim().toLowerCase();
+  }
+
+  function getFilteredStudents() {
+    const search = normalise(searchInput.value);
+    const selectedClass = classFilter.value;
+    const selectedBoard = boardFilter.value;
+    const selectedStatus = statusFilter.value;
+
+    return allStudents.filter(student => {
+      const matchesSearch =
+        normalise(student.name).includes(search) ||
+        normalise(student.whatsapp).includes(search);
+
+      const matchesClass =
+        selectedClass === "All" ||
+        normalise(student.className) === normalise(selectedClass);
+
+      const board = normalise(student.board);
+      const matchesBoard =
+        selectedBoard === "All" ||
+        (selectedBoard === "None" && !board) ||
+        board === normalise(selectedBoard);
+
+      const matchesStatus =
+        selectedStatus === "All" ||
+        (student.status || "Active") === selectedStatus;
+
+      return matchesSearch && matchesClass &&
+             matchesBoard && matchesStatus;
+    });
+  }
+
+  function createCell(text) {
+    const td = document.createElement("td");
+    td.textContent = text || "—";
+    return td;
+  }
+
+  function renderStudents() {
+    const filtered = getFilteredStudents();
+    const tbody = document.getElementById("studentRows");
+    const pagination = document.getElementById("pagination");
+
+    const pageSizeValue = pageSizeSelect.value;
+    const pageSize = pageSizeValue === "All"
+      ? Math.max(filtered.length, 1)
+      : Number(pageSizeValue);
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const start = (currentPage - 1) * pageSize;
+    const visibleStudents = filtered.slice(start, start + pageSize);
+
+    document.getElementById("resultCount").textContent =
+      "Matching Students: " + filtered.length;
+
+    tbody.replaceChildren();
+
+    if (!visibleStudents.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 7;
+      td.textContent = "No students found.";
+      td.style.textAlign = "center";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    } else {
+      visibleStudents.forEach(student => {
+        const tr = document.createElement("tr");
+
+        tr.appendChild(createCell(student.studentCode || student.id));
+        tr.appendChild(createCell(student.name));
+        tr.appendChild(createCell(student.className));
+        tr.appendChild(createCell(student.board));
+        tr.appendChild(createCell(student.whatsapp));
+
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        const status = student.status || "Active";
+        badge.className = status === "Active"
+          ? "badge badge-active"
+          : "badge badge-inactive";
+        badge.textContent = status;
+        statusCell.appendChild(badge);
+        tr.appendChild(statusCell);
+
+        const actionCell = document.createElement("td");
+        const profileLink = document.createElement("a");
+        profileLink.href =
+          "student-profile.html?id=" +
+          encodeURIComponent(student.id);
+        profileLink.className = "btn";
+        profileLink.textContent = "Open";
+        actionCell.appendChild(profileLink);
+        tr.appendChild(actionCell);
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    renderPagination(totalPages);
+  }
+
+  function renderPagination(totalPages) {
+    const container = document.getElementById("pagination");
+    container.replaceChildren();
+
+    if (pageSizeSelect.value === "All" || totalPages <= 1) return;
+
+    const previous = document.createElement("button");
+    previous.textContent = "‹";
+    previous.title = "Previous page";
+    previous.disabled = currentPage === 1;
+    previous.addEventListener("click", () => {
+      currentPage--;
+      renderStudents();
+    });
+    container.appendChild(previous);
+
+    for (let page = 1; page <= totalPages; page++) {
+      const button = document.createElement("button");
+      button.textContent = page;
+      if (page === currentPage) button.classList.add("current");
+      button.addEventListener("click", () => {
+        currentPage = page;
+        renderStudents();
+      });
+      container.appendChild(button);
+    }
+
+    const next = document.createElement("button");
+    next.textContent = "›";
+    next.title = "Next page";
+    next.disabled = currentPage === totalPages;
+    next.addEventListener("click", () => {
+      currentPage++;
+      renderStudents();
+    });
+    container.appendChild(next);
+  }
+
+  function resetToFirstPage() {
+    currentPage = 1;
+    renderStudents();
+  }
+
+  searchInput.addEventListener("input", resetToFirstPage);
+  classFilter.addEventListener("change", resetToFirstPage);
+  boardFilter.addEventListener("change", resetToFirstPage);
+  statusFilter.addEventListener("change", resetToFirstPage);
+  pageSizeSelect.addEventListener("change", resetToFirstPage);
 
   async function loadStudents() {
     await DB.init();
     allStudents = await DB.getAll("students");
+
+    // Allow dashboard board cards to open this page with a board selected.
+    const requestedBoard = new URLSearchParams(location.search).get("board");
+    const validBoards = ["SSC", "CBSE", "ICSE", "Other"];
+
+    if (requestedBoard && validBoards.includes(requestedBoard)) {
+      boardFilter.value = requestedBoard;
+    }
+
     renderStudents();
   }
 
-  function renderStudents() {
-    const search = document.getElementById("search").value.toLowerCase();
-    const filter = document.getElementById("statusFilter").value;
-
-    const filtered = allStudents.filter(s => {
-      const matchesSearch =
-        (s.name || "").toLowerCase().includes(search) ||
-        (s.studentCode || "").toLowerCase().includes(search);
-
-      const matchesStatus = filter === "All" || s.status === filter;
-      return matchesSearch && matchesStatus;
-    });
-
-    const tbody = document.getElementById("studentRows");
-    tbody.innerHTML = "";
-
-    filtered.forEach(student => {
-      const tr = document.createElement("tr");
-
-      const idCell = document.createElement("td");
-      idCell.textContent = student.studentCode || student.id;
-
-      const nameCell = document.createElement("td");
-      nameCell.textContent = student.name;
-
-      const classCell = document.createElement("td");
-      classCell.textContent = student.className;
-
-      const statusCell = document.createElement("td");
-      const badge = document.createElement("span");
-      badge.className = student.status === "Active"
-        ? "badge badge-active"
-        : "badge badge-inactive";
-      badge.textContent = student.status;
-      statusCell.appendChild(badge);
-
-      const actionCell = document.createElement("td");
-      const profileLink = document.createElement("a");
-      profileLink.href = "student-profile.html?id=" + encodeURIComponent(student.id);
-      profileLink.className = "btn";
-      profileLink.textContent = "Open";
-      actionCell.appendChild(profileLink);
-
-      tr.append(idCell, nameCell, classCell, statusCell, actionCell);
-      tbody.appendChild(tr);
-    });
-
-    if (!filtered.length) {
-      tbody.innerHTML = '<tr><td colspan="5">No students found.</td></tr>';
-    }
-  }
-
-  document.getElementById("search").addEventListener("input", renderStudents);
-  document.getElementById("statusFilter").addEventListener("change", renderStudents);
-
-  loadStudents().catch(console.error);
+  loadStudents().catch(error => {
+    console.error(error);
+    document.getElementById("resultCount").textContent =
+      "Unable to load student records.";
+  });
 </script>
 </body>
 </html>

@@ -6,8 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#b71c1c">
     <title>Shivam Tutorials | Student Management</title>
+
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/responsive.css">
+
     <style>
         .board-stat-link {
             display: block;
@@ -15,21 +17,74 @@
             text-decoration: none;
             transition: transform .15s ease, box-shadow .15s ease;
         }
+
         .board-stat-link:hover {
             transform: translateY(-3px);
             box-shadow: 0 5px 16px rgba(0,0,0,.12);
         }
+
         .board-stat-link:focus {
             outline: 2px solid #b71c1c;
             outline-offset: 3px;
         }
+
         .board-stat-link small {
             display: block;
             margin-top: 6px;
             color: #666;
         }
+
+        /* Standard-wise statistics */
+
+        .class-statistics {
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .class-statistics-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #555;
+            margin-bottom: 9px;
+        }
+
+        .class-stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            font-size: 13px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .class-stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .class-stat-name {
+            color: #555;
+        }
+
+        .class-stat-count {
+            font-weight: 700;
+            color: #b71c1c;
+            background: #fff0f0;
+            padding: 3px 10px;
+            border-radius: 12px;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .no-class-students {
+            font-size: 13px;
+            color: #888;
+            padding: 5px 0;
+        }
     </style>
 </head>
+
 <body>
 
     <header class="main-header">
@@ -61,8 +116,11 @@
                 <h2>Student Management Dashboard</h2>
                 <p>Manage students, attendance and fees in one place.</p>
             </div>
+
             <div class="today-date" id="todayDate"></div>
         </section>
+
+        <!-- Overall Statistics -->
 
         <section class="dashboard-grid">
 
@@ -92,38 +150,107 @@
 
         </section>
 
+        <!-- Board-wise and Standard-wise Statistics -->
+
         <section class="section-card">
+
             <h3>Board-wise Student Statistics</h3>
-            <p class="muted">Tap a board to view its student records.</p>
+
+            <p class="muted">
+                View student strength by board and standard.
+            </p>
 
             <div class="dashboard-grid">
+
+                <!-- SSC -->
+
                 <a class="stat-card board-stat-link"
                    href="pages/view-students.html?board=SSC">
+
                     <span class="stat-icon">📘</span>
+
                     <p>SSC Students</p>
+
                     <h2 id="sscStudents">0</h2>
+
+                    <div class="class-statistics">
+                        <div class="class-statistics-title">
+                            Standard-wise Count
+                        </div>
+
+                        <div id="sscClassStats">
+                            <div class="no-class-students">
+                                Loading...
+                            </div>
+                        </div>
+                    </div>
+
                     <small>View SSC students →</small>
+
                 </a>
+
+                <!-- CBSE -->
 
                 <a class="stat-card board-stat-link"
                    href="pages/view-students.html?board=CBSE">
+
                     <span class="stat-icon">📗</span>
+
                     <p>CBSE Students</p>
+
                     <h2 id="cbseStudents">0</h2>
+
+                    <div class="class-statistics">
+                        <div class="class-statistics-title">
+                            Standard-wise Count
+                        </div>
+
+                        <div id="cbseClassStats">
+                            <div class="no-class-students">
+                                Loading...
+                            </div>
+                        </div>
+                    </div>
+
                     <small>View CBSE students →</small>
+
                 </a>
+
+                <!-- ICSE -->
 
                 <a class="stat-card board-stat-link"
                    href="pages/view-students.html?board=ICSE">
+
                     <span class="stat-icon">📙</span>
+
                     <p>ICSE Students</p>
+
                     <h2 id="icseStudents">0</h2>
+
+                    <div class="class-statistics">
+                        <div class="class-statistics-title">
+                            Standard-wise Count
+                        </div>
+
+                        <div id="icseClassStats">
+                            <div class="no-class-students">
+                                Loading...
+                            </div>
+                        </div>
+                    </div>
+
                     <small>View ICSE students →</small>
+
                 </a>
+
             </div>
+
         </section>
 
+        <!-- Quick Actions -->
+
         <section class="section-card">
+
             <h3>Quick Actions</h3>
 
             <div class="quick-actions">
@@ -165,17 +292,24 @@
                 </a>
 
             </div>
+
         </section>
 
+        <!-- System Information -->
+
         <section class="section-card">
+
             <h3>System Information</h3>
+
             <p class="muted">
                 Your records are stored locally in this browser.
                 Export your Excel backup regularly to protect your data.
             </p>
+
             <p id="databaseStatus" class="status-text">
                 Checking database...
             </p>
+
         </section>
 
     </main>
@@ -188,6 +322,9 @@
     <script src="js/database.js"></script>
 
     <script>
+
+        // Today's Date
+
         document.getElementById("todayDate").textContent =
             new Date().toLocaleDateString("en-IN", {
                 weekday: "long",
@@ -196,28 +333,137 @@
                 year: "numeric"
             });
 
+
+        // Standard Sorting
+
+        function getClassOrder(className) {
+
+            const value = String(className).trim().toLowerCase();
+
+            const match = value.match(/^(\d+)/);
+
+            if (match) {
+                return Number(match[1]);
+            }
+
+            if (value.includes("nursery")) return -3;
+            if (value.includes("jr")) return -2;
+            if (value.includes("sr")) return -1;
+            if (value.includes("diploma")) return 13;
+            if (value.includes("degree")) return 14;
+
+            return 100;
+        }
+
+
+        // Display Standard-wise Statistics
+
+        function displayClassStats(students, board, elementId) {
+
+            const container = document.getElementById(elementId);
+
+            const boardStudents = students.filter(student =>
+                String(student.board || "").trim().toUpperCase() === board
+            );
+
+            const classCounts = {};
+
+            boardStudents.forEach(student => {
+
+                const className = String(
+                    student.className || "Not Specified"
+                ).trim();
+
+                classCounts[className] =
+                    (classCounts[className] || 0) + 1;
+
+            });
+
+            const sortedClasses = Object.entries(classCounts).sort(
+                (a, b) => {
+                    const orderA = getClassOrder(a[0]);
+                    const orderB = getClassOrder(b[0]);
+
+                    if (orderA !== orderB) {
+                        return orderA - orderB;
+                    }
+
+                    return a[0].localeCompare(b[0]);
+                }
+            );
+
+            container.replaceChildren();
+
+            if (sortedClasses.length === 0) {
+
+                const message = document.createElement("div");
+                message.className = "no-class-students";
+                message.textContent = "No students found.";
+
+                container.appendChild(message);
+                return;
+            }
+
+            sortedClasses.forEach(([className, count]) => {
+
+                const row = document.createElement("div");
+                row.className = "class-stat-row";
+
+                const name = document.createElement("span");
+                name.className = "class-stat-name";
+                name.textContent = className;
+
+                const total = document.createElement("span");
+                total.className = "class-stat-count";
+                total.textContent = count;
+
+                row.appendChild(name);
+                row.appendChild(total);
+
+                container.appendChild(row);
+
+            });
+
+        }
+
+
+        // Load Dashboard
+
         async function loadDashboard() {
+
             try {
+
                 await DB.init();
 
                 const students = await DB.getAll("students");
                 const payments = await DB.getAll("payments");
 
+                // Active Students
+
                 const active = students.filter(
                     s => (s.status || "Active") === "Active"
                 );
+
+                // Fees Collected
 
                 const collected = payments.reduce(
                     (sum, p) => sum + Number(p.amount || 0), 0
                 );
 
+                // Total Fees
+
                 const totalFees = students.reduce(
                     (sum, s) => sum + Number(s.totalFees || 0), 0
                 );
 
+                // Board Count
+
                 const countBoard = board => students.filter(
                     s => String(s.board || "").trim().toUpperCase() === board
                 ).length;
+
+
+                // Overall Statistics
 
                 document.getElementById("totalStudents").textContent =
                     students.length;
@@ -232,6 +478,9 @@
                     "₹" + Math.max(0, totalFees - collected)
                     .toLocaleString("en-IN");
 
+
+                // Board-wise Totals
+
                 document.getElementById("sscStudents").textContent =
                     countBoard("SSC");
 
@@ -241,18 +490,36 @@
                 document.getElementById("icseStudents").textContent =
                     countBoard("ICSE");
 
+
+                // Standard-wise Counts
+
+                displayClassStats(students, "SSC", "sscClassStats");
+
+                displayClassStats(students, "CBSE", "cbseClassStats");
+
+                displayClassStats(students, "ICSE", "icseClassStats");
+
+
+                // Database Status
+
                 document.getElementById("databaseStatus").textContent =
                     "Database connected successfully.";
 
-            } catch (error) {
+            }
+
+            catch (error) {
+
                 document.getElementById("databaseStatus").textContent =
                     "Database connection failed. Please reload the page.";
 
                 console.error(error);
+
             }
+
         }
 
         loadDashboard();
+
     </script>
 
 </body>

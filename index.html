@@ -8,6 +8,27 @@
     <title>Shivam Tutorials | Student Management</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/responsive.css">
+    <style>
+        .board-stat-link {
+            display: block;
+            color: inherit;
+            text-decoration: none;
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .board-stat-link:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 16px rgba(0,0,0,.12);
+        }
+        .board-stat-link:focus {
+            outline: 2px solid #b71c1c;
+            outline-offset: 3px;
+        }
+        .board-stat-link small {
+            display: block;
+            margin-top: 6px;
+            color: #666;
+        }
+    </style>
 </head>
 <body>
 
@@ -69,6 +90,37 @@
                 <h2 id="pendingFees">₹0</h2>
             </div>
 
+        </section>
+
+        <section class="section-card">
+            <h3>Board-wise Student Statistics</h3>
+            <p class="muted">Tap a board to view its student records.</p>
+
+            <div class="dashboard-grid">
+                <a class="stat-card board-stat-link"
+                   href="pages/view-students.html?board=SSC">
+                    <span class="stat-icon">📘</span>
+                    <p>SSC Students</p>
+                    <h2 id="sscStudents">0</h2>
+                    <small>View SSC students →</small>
+                </a>
+
+                <a class="stat-card board-stat-link"
+                   href="pages/view-students.html?board=CBSE">
+                    <span class="stat-icon">📗</span>
+                    <p>CBSE Students</p>
+                    <h2 id="cbseStudents">0</h2>
+                    <small>View CBSE students →</small>
+                </a>
+
+                <a class="stat-card board-stat-link"
+                   href="pages/view-students.html?board=ICSE">
+                    <span class="stat-icon">📙</span>
+                    <p>ICSE Students</p>
+                    <h2 id="icseStudents">0</h2>
+                    <small>View ICSE students →</small>
+                </a>
+            </div>
         </section>
 
         <section class="section-card">
@@ -152,7 +204,7 @@
                 const payments = await DB.getAll("payments");
 
                 const active = students.filter(
-                    s => s.status === "Active"
+                    s => (s.status || "Active") === "Active"
                 );
 
                 const collected = payments.reduce(
@@ -162,6 +214,10 @@
                 const totalFees = students.reduce(
                     (sum, s) => sum + Number(s.totalFees || 0), 0
                 );
+
+                const countBoard = board => students.filter(
+                    s => String(s.board || "").trim().toUpperCase() === board
+                ).length;
 
                 document.getElementById("totalStudents").textContent =
                     students.length;
@@ -175,6 +231,15 @@
                 document.getElementById("pendingFees").textContent =
                     "₹" + Math.max(0, totalFees - collected)
                     .toLocaleString("en-IN");
+
+                document.getElementById("sscStudents").textContent =
+                    countBoard("SSC");
+
+                document.getElementById("cbseStudents").textContent =
+                    countBoard("CBSE");
+
+                document.getElementById("icseStudents").textContent =
+                    countBoard("ICSE");
 
                 document.getElementById("databaseStatus").textContent =
                     "Database connected successfully.";

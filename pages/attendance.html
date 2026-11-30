@@ -32,42 +32,52 @@
 </nav>
 
 <main class="container">
-  <section class="section-card">
-    <h2>Daily Attendance</h2>
-    <p class="muted">Select a class and tap a student to mark attendance.</p>
+<section class="section-card">
 
-    <div class="form-group" style="margin-top:18px">
-      <label for="classSelect">Select Class</label>
-      <select id="classSelect">
-        <option value="">Choose Class</option>
-      </select>
+  <h2>Daily Attendance</h2>
+  <p class="muted">Select a batch to display assigned students.</p>
+
+  <div class="form-group" style="margin-top:18px">
+    <label for="batchSelect">Select Batch *</label>
+    <select id="batchSelect">
+      <option value="">Choose Batch</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="classSelect">Filter by Class (Optional)</label>
+    <select id="classSelect">
+      <option value="">All Classes</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="attendanceDate">Attendance Date</label>
+    <input type="date" id="attendanceDate">
+  </div>
+
+  <div class="dashboard-grid">
+    <div class="stat-card">
+      <p>Present</p>
+      <h2 id="presentCount">0</h2>
     </div>
-
-    <div class="form-group">
-      <label for="attendanceDate">Attendance Date</label>
-      <input type="date" id="attendanceDate">
+    <div class="stat-card">
+      <p>Absent</p>
+      <h2 id="absentCount">0</h2>
     </div>
-
-    <div class="dashboard-grid">
-      <div class="stat-card">
-        <p>Present</p>
-        <h2 id="presentCount">0</h2>
-      </div>
-      <div class="stat-card">
-        <p>Absent</p>
-        <h2 id="absentCount">0</h2>
-      </div>
-      <div class="stat-card">
-        <p>Not Marked</p>
-        <h2 id="pendingCount">0</h2>
-      </div>
+    <div class="stat-card">
+      <p>Not Marked</p>
+      <h2 id="pendingCount">0</h2>
     </div>
+  </div>
 
-    <div id="studentList" class="quick-actions"></div>
-    <p id="emptyMessage" class="muted" style="margin-top:15px">
-      Select a class to display active students.
-    </p>
-  </section>
+  <div id="studentList" class="quick-actions"></div>
+
+  <p id="emptyMessage" class="muted" style="margin-top:15px">
+    Select a batch to display students.
+  </p>
+
+</section>
 </main>
 
 <footer class="main-footer">
@@ -76,175 +86,210 @@
 </footer>
 
 <script src="../js/database.js"></script>
-<script>
-const classSelect = document.getElementById("classSelect");
-const dateInput = document.getElementById("attendanceDate");
-const studentList = document.getElementById("studentList");
-const emptyMessage = document.getElementById("emptyMessage");
 
-let activeStudents = [];
-let attendanceRecords = [];
+<script>
+const BATCHES=[
+  {id:"WD-01",name:"8 AM – 10 AM (Weekday)"},
+  {id:"WD-02",name:"1 PM – 3 PM (Weekday)"},
+  {id:"WD-03",name:"3 PM – 5 PM (Weekday)"},
+  {id:"WD-04",name:"5 PM – 7 PM (Weekday)"},
+  {id:"WD-05",name:"7 PM – 9 PM (Weekday)"},
+  {id:"WE-01",name:"3 PM – 5 PM (Weekend)"},
+  {id:"WE-02",name:"5 PM – 7 PM (Weekend)"},
+  {id:"WE-03",name:"7 PM – 9 PM (Weekend)"}
+];
+
+const batchSelect=document.getElementById("batchSelect");
+const classSelect=document.getElementById("classSelect");
+const dateInput=document.getElementById("attendanceDate");
+const studentList=document.getElementById("studentList");
+const emptyMessage=document.getElementById("emptyMessage");
+
+let activeStudents=[];
+let attendanceRecords=[];
+let visibleStudents=[];
 
 function localDateString() {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
+  const now=new Date();
+  const local=new Date(now.getTime()-now.getTimezoneOffset()*60000);
+  return local.toISOString().slice(0,10);
 }
 
-function showError(title, error) {
-  console.error(title, error);
+function showError(title,error) {
+  console.error(title,error);
   Swal.fire({
-    icon: "error",
+    icon:"error",
     title,
-    text: error && error.message
-      ? error.message
-      : "An unexpected error occurred. Please reload and try again."
+    text:error&&error.message
+      ?error.message
+      :"An unexpected error occurred. Please reload and try again."
   });
 }
 
 function getWhatsAppNumber(value) {
-  let number = String(value || "").replace(/\D/g, "");
+  let number=String(value||"").replace(/\D/g,"");
 
-  if (number.length === 10) {
-    number = "91" + number;
-  } else if (number.length === 11 && number.startsWith("0")) {
-    number = "91" + number.slice(1);
+  if(number.length===10) {
+    number="91"+number;
+  } else if(number.length===11&&number.startsWith("0")) {
+    number="91"+number.slice(1);
   }
 
-  if (!/^91[6-9][0-9]{9}$/.test(number)) {
-    return "";
-  }
-
-  return number;
+  return /^91[6-9][0-9]{9}$/.test(number)?number:"";
 }
 
-function createWhatsAppLink(student, date) {
-  const number = getWhatsAppNumber(student.whatsapp);
+function createWhatsAppLink(student,date) {
+  const number=getWhatsAppNumber(student.whatsapp);
+  if(!number)return "";
 
-  if (!number) {
-    return "";
-  }
-
-  const formattedDate = new Date(date + "T00:00:00")
+  const formattedDate=new Date(date+"T00:00:00")
     .toLocaleDateString("en-IN");
 
-  const message =
-    "Namaste,\n\n" +
-    student.name +
-    " (" + (student.className || "") + ") " +
-    "was marked absent today (" + formattedDate + ") " +
-    "at Shivam Tutorials.\n\n" +
-    "Kindly take note.\n\n" +
-    "Regards,\n" +
-    "Prof. Shivam Sir\n" +
-    "Shivam Tutorials";
+  const message=
+    "Namaste,\n\n"+
+    student.name+" ("+(student.className||"")+") "+
+    "was marked absent today ("+formattedDate+") "+
+    "at Shivam Tutorials.\n\n"+
+    "Kindly take note.\n\n"+
+    "Regards,\nProf. Shivam Sir\nShivam Tutorials";
 
-  return "https://wa.me/" + number +
-    "?text=" + encodeURIComponent(message);
+  return "https://wa.me/"+number+"?text="+encodeURIComponent(message);
+}
+
+function populateBatchOptions() {
+  BATCHES.forEach(batch=>{
+    const option=document.createElement("option");
+    option.value=batch.id;
+    option.textContent=batch.name;
+    batchSelect.appendChild(option);
+  });
+}
+
+function populateClassOptions(students) {
+  const previousValue=classSelect.value;
+
+  classSelect.innerHTML='<option value="">All Classes</option>';
+
+  const classes=[...new Set(
+    students.map(s=>s.className).filter(Boolean)
+  )].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+
+  classes.forEach(className=>{
+    const option=document.createElement("option");
+    option.value=className;
+    option.textContent=className;
+    classSelect.appendChild(option);
+  });
+
+  if(classes.includes(previousValue)) {
+    classSelect.value=previousValue;
+  }
 }
 
 async function initialiseAttendance() {
   await DB.init();
-  dateInput.value = localDateString();
 
-  const students = await DB.getAll("students");
+  dateInput.value=localDateString();
 
-  activeStudents = students.filter(student =>
-    String(student.status || "").trim().toLowerCase() === "active"
+  const students=await DB.getAll("students");
+
+  activeStudents=students.filter(student=>
+    String(student.status||"").trim().toLowerCase()==="active"
   );
 
-  const classes = [...new Set(
-    activeStudents.map(student => student.className).filter(Boolean)
-  )].sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true })
-  );
-
-  classSelect.innerHTML = '<option value="">Choose Class</option>';
-
-  classes.forEach(className => {
-    const option = document.createElement("option");
-    option.value = className;
-    option.textContent = className;
-    classSelect.appendChild(option);
-  });
+  populateBatchOptions();
 
   await refreshAttendance();
 }
 
 async function refreshAttendance() {
-  const selectedClass = classSelect.value;
-  const selectedDate = dateInput.value;
+  const selectedBatch=batchSelect.value;
+  const selectedClass=classSelect.value;
+  const selectedDate=dateInput.value;
 
-  if (!selectedClass || !selectedDate) {
-    studentList.innerHTML = "";
-    emptyMessage.textContent =
-      "Select a class and date to display active students.";
-    attendanceRecords = [];
+  if(!selectedBatch||!selectedDate) {
+    studentList.replaceChildren();
+    visibleStudents=[];
+    attendanceRecords=[];
+    emptyMessage.textContent="Select a batch and date to display students.";
     updateCounts([]);
     return;
   }
 
-  const students = activeStudents.filter(student =>
-    student.className === selectedClass
+  const batchStudents=activeStudents.filter(student=>
+    Array.isArray(student.batches)&&
+    student.batches.includes(selectedBatch)
   );
 
-  const allRecords = await DB.getAll("attendance");
+  populateClassOptions(batchStudents);
 
-  attendanceRecords = allRecords.filter(record =>
-    record.date === selectedDate
+  visibleStudents=batchStudents.filter(student=>
+    !selectedClass||student.className===selectedClass
   );
 
-  renderStudents(students);
+  const allRecords=await DB.getAll("attendance");
+
+  // Only records for this particular batch and date are displayed.
+  attendanceRecords=allRecords.filter(record=>
+    record.date===selectedDate&&
+    record.batchId===selectedBatch
+  );
+
+  renderStudents(visibleStudents);
 }
 
 function renderStudents(students) {
-  studentList.innerHTML = "";
+  studentList.replaceChildren();
 
-  if (!students.length) {
-    emptyMessage.textContent = "No active students found in this class.";
+  if(!students.length) {
+    emptyMessage.textContent=
+      "No active students assigned to this batch. Assign the batch from Student Profile.";
     updateCounts([]);
     return;
   }
 
-  emptyMessage.textContent =
-    "Tap any student to mark or change attendance.";
+  emptyMessage.textContent=
+    "Tap a student to mark or change attendance.";
 
-  students.forEach(student => {
-    const record = attendanceRecords.find(item =>
-      String(item.studentId) === String(student.id)
+  students.forEach(student=>{
+    const record=attendanceRecords.find(item=>
+      String(item.studentId)===String(student.id)
     );
 
-    const status = record ? record.status : "";
+    const status=record?record.status:"";
 
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "action-card";
-    card.style.textAlign = "left";
-    card.style.cursor = "pointer";
+    const card=document.createElement("button");
+    card.type="button";
+    card.className="action-card";
+    card.style.textAlign="left";
+    card.style.cursor="pointer";
 
-    const name = document.createElement("strong");
-    name.textContent = student.name || "Unnamed Student";
+    const name=document.createElement("strong");
+    name.textContent=student.name||"Unnamed Student";
 
-    const code = document.createElement("small");
-    code.textContent = student.studentCode || student.id;
+    const code=document.createElement("small");
+    code.textContent=(student.studentCode||student.id)+
+      " • "+(student.className||"");
 
-    const statusText = document.createElement("span");
-    statusText.style.fontSize = "12px";
-    statusText.style.fontWeight = "bold";
+    const statusText=document.createElement("span");
+    statusText.style.fontSize="12px";
+    statusText.style.fontWeight="bold";
 
-    if (status === "Present") {
-      statusText.textContent = "✓ PRESENT";
-      statusText.style.color = "#168443";
-    } else if (status === "Absent") {
-      statusText.textContent = "✕ ABSENT";
-      statusText.style.color = "#d32f2f";
+    if(status==="Present") {
+      statusText.textContent="✓ PRESENT";
+      statusText.style.color="#168443";
+    } else if(status==="Absent") {
+      statusText.textContent="✕ ABSENT";
+      statusText.style.color="#d32f2f";
     } else {
-      statusText.textContent = "NOT MARKED";
-      statusText.style.color = "#777";
+      statusText.textContent="NOT MARKED";
+      statusText.style.color="#777";
     }
 
-    card.append(name, code, statusText);
-    card.addEventListener("click", () => markAttendance(student));
+    card.append(name,code,statusText);
+
+    card.addEventListener("click",()=>markAttendance(student));
+
     studentList.appendChild(card);
   });
 
@@ -252,68 +297,73 @@ function renderStudents(students) {
 }
 
 async function markAttendance(student) {
-  const result = await Swal.fire({
-    title: student.name,
-    html: `
-      <p>${student.className || ""}</p>
-      <p>${dateInput.value}</p>
-      <p>Choose attendance status:</p>
-    `,
-    icon: "question",
-    showCancelButton: true,
-    showDenyButton: true,
-    confirmButtonText: "Present",
-    denyButtonText: "Absent",
-    cancelButtonText: "Cancel",
-    confirmButtonColor: "#168443",
-    denyButtonColor: "#d32f2f"
+  const selectedBatch=batchSelect.value;
+
+  const batch=BATCHES.find(b=>b.id===selectedBatch);
+
+  if(!batch)return;
+
+  const result=await Swal.fire({
+    title:student.name,
+    html:
+      "<p>"+(student.className||"")+"</p>"+
+      "<p>"+batch.name+"</p>"+
+      "<p>"+dateInput.value+"</p>"+
+      "<p>Choose attendance status:</p>",
+    icon:"question",
+    showCancelButton:true,
+    showDenyButton:true,
+    confirmButtonText:"Present",
+    denyButtonText:"Absent",
+    cancelButtonText:"Cancel",
+    confirmButtonColor:"#168443",
+    denyButtonColor:"#d32f2f"
   });
 
-  let status = "";
+  let status="";
 
-  if (result.isConfirmed) {
-    status = "Present";
-  } else if (result.isDenied) {
-    status = "Absent";
+  if(result.isConfirmed) {
+    status="Present";
+  } else if(result.isDenied) {
+    status="Absent";
   } else {
     return;
   }
 
-  const date = dateInput.value;
+  const date=dateInput.value;
 
-  if (!date) {
-    showError("Select a date", new Error("Please select an attendance date."));
+  if(!date) {
+    showError("Select a date",new Error("Please select an attendance date."));
     return;
   }
 
-  const record = {
-    id: String(date) + "_" + String(student.id),
-    studentId: String(student.id),
-    studentCode: String(student.studentCode || ""),
-    studentName: String(student.name || ""),
-    className: String(student.className || ""),
-    date: String(date),
-    status: String(status),
-    updatedAt: new Date().toISOString()
+  // Unique record for student + date + batch.
+  const record={
+    id:String(date)+"_"+String(selectedBatch)+"_"+String(student.id),
+    studentId:String(student.id),
+    studentCode:String(student.studentCode||""),
+    studentName:String(student.name||""),
+    className:String(student.className||""),
+    date:String(date),
+    batchId:selectedBatch,
+    batchName:batch.name,
+    status:String(status),
+    updatedAt:new Date().toISOString()
   };
 
-  if (!record.id || !record.studentId || !record.date) {
-    showError("Invalid attendance", new Error("Missing attendance details."));
-    return;
-  }
-
   try {
-    await DB.put("attendance", record);
+    await DB.put("attendance",record);
+
     await refreshAttendance();
 
-    if (status === "Absent") {
-      const whatsappLink = createWhatsAppLink(student, date);
+    if(status==="Absent") {
+      const whatsappLink=createWhatsAppLink(student,date);
 
-      if (whatsappLink) {
+      if(whatsappLink) {
         await Swal.fire({
-          icon: "success",
-          title: "Attendance Saved",
-          html: `
+          icon:"success",
+          title:"Attendance Saved",
+          html:`
             <p><strong>${student.name}</strong> has been marked absent.</p>
             <p>Notify the parent through WhatsApp:</p>
             <a href="${whatsappLink}"
@@ -336,68 +386,78 @@ async function markAttendance(student) {
               Please press Send to deliver it.
             </p>
           `,
-          confirmButtonText: "Done"
+          confirmButtonText:"Done"
         });
       } else {
         await Swal.fire({
-          icon: "warning",
-          title: "Attendance Saved",
-          text: student.name +
-            " has been marked absent, but no valid WhatsApp number is saved for this student. Please update the number in student details.",
-          confirmButtonText: "OK"
+          icon:"warning",
+          title:"Attendance Saved",
+          text:student.name+
+            " has been marked absent, but no valid WhatsApp number is saved.",
+          confirmButtonText:"OK"
         });
       }
+
     } else {
       await Swal.fire({
-        toast: true,
-        position: "top",
-        icon: "success",
-        title: student.name + ": Present",
-        showConfirmButton: false,
-        timer: 1200
+        toast:true,
+        position:"top",
+        icon:"success",
+        title:student.name+": Present",
+        showConfirmButton:false,
+        timer:1200
       });
     }
 
-  } catch (error) {
-    showError("Attendance could not be saved", error);
+  } catch(error) {
+    showError("Attendance could not be saved",error);
   }
 }
 
 function updateCounts(students) {
-  const records = students.map(student =>
-    attendanceRecords.find(record =>
-      String(record.studentId) === String(student.id)
+  const records=students.map(student=>
+    attendanceRecords.find(record=>
+      String(record.studentId)===String(student.id)
     )
   );
 
-  const present = records.filter(record =>
-    record && record.status === "Present"
+  const present=records.filter(record=>
+    record&&record.status==="Present"
   ).length;
 
-  const absent = records.filter(record =>
-    record && record.status === "Absent"
+  const absent=records.filter(record=>
+    record&&record.status==="Absent"
   ).length;
 
-  document.getElementById("presentCount").textContent = present;
-  document.getElementById("absentCount").textContent = absent;
-  document.getElementById("pendingCount").textContent =
-    Math.max(0, students.length - present - absent);
+  document.getElementById("presentCount").textContent=present;
+  document.getElementById("absentCount").textContent=absent;
+  document.getElementById("pendingCount").textContent=
+    Math.max(0,students.length-present-absent);
 }
 
-classSelect.addEventListener("change", () => {
-  refreshAttendance().catch(error =>
-    showError("Unable to load attendance", error)
+batchSelect.addEventListener("change",()=>{
+  classSelect.value="";
+  refreshAttendance().catch(error=>
+    showError("Unable to load attendance",error)
   );
 });
 
-dateInput.addEventListener("change", () => {
-  refreshAttendance().catch(error =>
-    showError("Unable to load attendance", error)
+classSelect.addEventListener("change",()=>{
+  refreshAttendance().catch(error=>
+    showError("Unable to load attendance",error)
   );
 });
 
-initialiseAttendance().catch(error =>
-  showError("Database Error", error)
+dateInput.addEventListener("change",()=>{
+  refreshAttendance().catch(error=>
+    showError("Unable to load attendance",error)
+  );
+});
+
+populateBatchOptions();
+
+initialiseAttendance().catch(error=>
+  showError("Database Error",error)
 );
 </script>
 

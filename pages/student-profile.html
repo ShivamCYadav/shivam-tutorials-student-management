@@ -9,22 +9,39 @@
   <link rel="stylesheet" href="../css/responsive.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
-    #editSection { display: none; margin-top: 22px; }
+    #editSection { display:none; margin-top:22px; }
     .edit-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:12px;
     }
-    .edit-grid .form-group { margin-bottom: 8px; }
+    .edit-grid .form-group { margin-bottom:8px; }
     .profile-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 20px;
+      display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;
     }
+    .batch-box {
+      border:1px solid #ddd;
+      border-radius:8px;
+      padding:14px;
+      margin-top:12px;
+    }
+    .batch-options {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+      gap:12px;
+      margin-top:12px;
+    }
+    .batch-options label {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      cursor:pointer;
+    }
+    .batch-options input { width:auto; }
   </style>
 </head>
 <body>
+
 <header class="main-header">
   <div class="brand">
     <div class="brand-logo">ST</div>
@@ -46,112 +63,128 @@
 </nav>
 
 <main class="container">
-  <section class="section-card">
-    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-      <div>
-        <h2 id="studentName">Student Profile</h2>
-        <p id="studentCode" class="muted"></p>
+<section class="section-card">
+
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2 id="studentName">Student Profile</h2>
+      <p id="studentCode" class="muted"></p>
+    </div>
+    <span id="statusBadge" class="badge"></span>
+  </div>
+
+  <hr style="margin:18px 0;border:0;border-top:1px solid #eee">
+
+  <h3>Personal Details</h3>
+  <div id="details"></div>
+
+  <hr style="margin:18px 0;border:0;border-top:1px solid #eee">
+
+  <h3>Fee Summary</h3>
+  <div id="feeSummary"></div>
+
+  <hr style="margin:18px 0;border:0;border-top:1px solid #eee">
+
+  <h3>Attendance Summary</h3>
+  <div id="attendanceSummary"></div>
+
+  <div class="profile-actions">
+    <button class="btn" id="editButton" type="button">Edit Student</button>
+    <button class="btn" id="statusButton" type="button">Change Status</button>
+    <a class="btn btn-secondary" href="view-students.html">Back to Students</a>
+  </div>
+
+  <div id="editSection">
+    <hr style="margin:22px 0;border:0;border-top:1px solid #eee">
+    <h3>Edit Student Details</h3>
+    <p class="muted">Update student details and batch assignments.</p>
+
+    <form id="editForm">
+
+      <div class="edit-grid">
+
+        <div class="form-group">
+          <label for="editName">Student Name *</label>
+          <input type="text" id="editName" required>
+        </div>
+
+        <div class="form-group">
+          <label for="editClass">Class / Course *</label>
+          <select id="editClass" required>
+            <option value="">Select Class</option>
+            <option>Nursery</option>
+            <option>Junior KG</option>
+            <option>Senior KG</option>
+            <option>1st</option>
+            <option>2nd</option>
+            <option>3rd</option>
+            <option>4th</option>
+            <option>5th</option>
+            <option>6th</option>
+            <option>7th</option>
+            <option>8th</option>
+            <option>9th</option>
+            <option>10th</option>
+            <option>11th PCM</option>
+            <option>11th PCMB</option>
+            <option>12th PCM</option>
+            <option>12th PCMB</option>
+            <option>Diploma</option>
+            <option>Degree</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="editBoard">Board</label>
+          <select id="editBoard">
+            <option value="">Select Board</option>
+            <option>SSC</option>
+            <option>CBSE</option>
+            <option>ICSE</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="editWhatsapp">WhatsApp Number</label>
+          <input type="tel" id="editWhatsapp"
+                 inputmode="numeric" maxlength="10"
+                 pattern="[0-9]{10}">
+        </div>
+
+        <div class="form-group">
+          <label for="editFees">Total Fees (₹) *</label>
+          <input type="number" id="editFees" min="0" step="1" required>
+        </div>
+
+        <div class="form-group">
+          <label for="editAdmissionDate">Admission Date *</label>
+          <input type="date" id="editAdmissionDate" required>
+        </div>
+
       </div>
-      <span id="statusBadge" class="badge"></span>
-    </div>
 
-    <hr style="margin:18px 0;border:0;border-top:1px solid #eee">
+      <div class="batch-box">
+        <h3>Weekday Batches</h3>
+        <p class="muted">Select one or multiple batches.</p>
+        <div class="batch-options" id="weekdayBatches"></div>
+      </div>
 
-    <h3>Personal Details</h3>
-    <div id="details"></div>
+      <div class="batch-box">
+        <h3>Weekend Batches</h3>
+        <p class="muted">Select one or multiple batches.</p>
+        <div class="batch-options" id="weekendBatches"></div>
+      </div>
 
-    <hr style="margin:18px 0;border:0;border-top:1px solid #eee">
+      <div class="profile-actions">
+        <button class="btn" type="submit">Save Changes</button>
+        <button class="btn btn-secondary" type="button" id="cancelEdit">Cancel</button>
+      </div>
 
-    <h3>Fee Summary</h3>
-    <div id="feeSummary"></div>
+    </form>
+  </div>
 
-    <hr style="margin:18px 0;border:0;border-top:1px solid #eee">
-
-    <h3>Attendance Summary</h3>
-    <div id="attendanceSummary"></div>
-
-    <div class="profile-actions">
-      <button class="btn" id="editButton" type="button">Edit Student</button>
-      <button class="btn" id="statusButton" type="button">Change Status</button>
-      <a class="btn btn-secondary" href="view-students.html">Back to Students</a>
-    </div>
-
-    <div id="editSection">
-      <hr style="margin:22px 0;border:0;border-top:1px solid #eee">
-      <h3>Edit Student Details</h3>
-      <p class="muted">Update the details below and save your changes.</p>
-
-      <form id="editForm">
-        <div class="edit-grid">
-          <div class="form-group">
-            <label for="editName">Student Name *</label>
-            <input type="text" id="editName" required>
-          </div>
-
-          <div class="form-group">
-            <label for="editClass">Class / Course *</label>
-            <select id="editClass" required>
-              <option value="">Select Class</option>
-              <option>Nursery</option>
-              <option>Junior KG</option>
-              <option>Senior KG</option>
-              <option>1st</option>
-              <option>2nd</option>
-              <option>3rd</option>
-              <option>4th</option>
-              <option>5th</option>
-              <option>6th</option>
-              <option>7th</option>
-              <option>8th</option>
-              <option>9th</option>
-              <option>10th</option>
-              <option>11th PCM</option>
-              <option>11th PCMB</option>
-              <option>12th PCM</option>
-              <option>12th PCMB</option>
-              <option>Diploma</option>
-              <option>Degree</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="editBoard">Board</label>
-            <select id="editBoard">
-              <option value="">Select Board</option>
-              <option>SSC</option>
-              <option>CBSE</option>
-              <option>ICSE</option>
-              <option>Other</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="editWhatsapp">WhatsApp Number</label>
-            <input type="tel" id="editWhatsapp"
-                   inputmode="numeric" maxlength="10"
-                   pattern="[0-9]{10}">
-          </div>
-
-          <div class="form-group">
-            <label for="editFees">Total Fees (₹) *</label>
-            <input type="number" id="editFees"
-                   min="0" step="1" required>
-          </div>
-
-          <div class="form-group">
-            <label for="editAdmissionDate">Admission Date *</label>
-            <input type="date" id="editAdmissionDate" required>
-          </div>
-        </div>
-
-        <div class="profile-actions">
-          <button class="btn" type="submit">Save Changes</button>
-          <button class="btn btn-secondary" type="button"
-                  id="cancelEdit">Cancel</button>
-        </div>
-      </form>
-    </div>
-  </section>
+</section>
 </main>
 
 <footer class="main-footer">
@@ -160,230 +193,279 @@
 </footer>
 
 <script src="../js/database.js"></script>
+
 <script>
 let student = null;
 
-function addDetail(label, value) {
-  const p = document.createElement("p");
-  p.style.margin = "8px 0";
+const BATCHES = [
+  {id:"WD-01",name:"8 AM – 10 AM",type:"weekday"},
+  {id:"WD-02",name:"1 PM – 3 PM",type:"weekday"},
+  {id:"WD-03",name:"3 PM – 5 PM",type:"weekday"},
+  {id:"WD-04",name:"5 PM – 7 PM",type:"weekday"},
+  {id:"WD-05",name:"7 PM – 9 PM",type:"weekday"},
+  {id:"WE-01",name:"3 PM – 5 PM",type:"weekend"},
+  {id:"WE-02",name:"5 PM – 7 PM",type:"weekend"},
+  {id:"WE-03",name:"7 PM – 9 PM",type:"weekend"}
+];
 
-  const strong = document.createElement("strong");
-  strong.textContent = label + ": ";
+function addDetail(label,value) {
+  const p=document.createElement("p");
+  p.style.margin="8px 0";
 
-  p.append(strong, document.createTextNode(
-    value === 0 ? "0" : (value || "Not provided")
+  const strong=document.createElement("strong");
+  strong.textContent=label+": ";
+
+  p.append(strong,document.createTextNode(
+    value===0?"0":(value||"Not provided")
   ));
 
   return p;
 }
 
 function formatMoney(amount) {
-  return "₹" + Number(amount || 0).toLocaleString("en-IN");
+  return "₹"+Number(amount||0).toLocaleString("en-IN");
+}
+
+function renderBatchCheckboxes() {
+  ["weekday","weekend"].forEach(type=>{
+    const container=document.getElementById(
+      type==="weekday"?"weekdayBatches":"weekendBatches"
+    );
+
+    container.replaceChildren();
+
+    BATCHES.filter(b=>b.type===type).forEach(batch=>{
+      const label=document.createElement("label");
+      const checkbox=document.createElement("input");
+
+      checkbox.type="checkbox";
+      checkbox.value=batch.id;
+      checkbox.name="studentBatch";
+
+      label.append(
+        checkbox,
+        document.createTextNode(batch.name)
+      );
+
+      container.appendChild(label);
+    });
+  });
+}
+
+function getSelectedBatches() {
+  return [...document.querySelectorAll(
+    'input[name="studentBatch"]:checked'
+  )].map(input=>input.value);
+}
+
+function setBatchValues() {
+  const assigned=Array.isArray(student.batches)
+    ? student.batches
+    : [];
+
+  document.querySelectorAll(
+    'input[name="studentBatch"]'
+  ).forEach(input=>{
+    input.checked=assigned.includes(input.value);
+  });
+}
+
+function getBatchNames(ids) {
+  return ids.map(id=>{
+    const batch=BATCHES.find(b=>b.id===id);
+    return batch ? batch.name+
+      (batch.type==="weekend"?" (Weekend)":" (Weekday)") : "";
+  }).filter(Boolean).join(", ");
 }
 
 function setEditFormValues() {
-  document.getElementById("editName").value = student.name || "";
-  document.getElementById("editClass").value = student.className || "";
-  document.getElementById("editBoard").value = student.board || "";
-  document.getElementById("editWhatsapp").value = student.whatsapp || "";
-  document.getElementById("editFees").value =
-    Number(student.totalFees || 0);
-  document.getElementById("editAdmissionDate").value =
-    student.admissionDate || "";
+  document.getElementById("editName").value=student.name||"";
+  document.getElementById("editClass").value=student.className||"";
+  document.getElementById("editBoard").value=student.board||"";
+  document.getElementById("editWhatsapp").value=student.whatsapp||"";
+  document.getElementById("editFees").value=Number(student.totalFees||0);
+  document.getElementById("editAdmissionDate").value=
+    student.admissionDate||"";
+
+  setBatchValues();
 }
 
 async function loadProfile() {
   await DB.init();
 
-  const id = new URLSearchParams(location.search).get("id");
-  if (!id) throw new Error("Student ID is missing.");
+  const id=new URLSearchParams(location.search).get("id");
+  if(!id) throw new Error("Student ID is missing.");
 
-  student = await DB.get("students", id);
-  if (!student) throw new Error("Student not found.");
+  student=await DB.get("students",id);
+  if(!student) throw new Error("Student not found.");
 
-  document.getElementById("studentName").textContent =
-    student.name || "Student Profile";
+  document.getElementById("studentName").textContent=
+    student.name||"Student Profile";
 
-  document.getElementById("studentCode").textContent =
-    student.studentCode || student.id;
+  document.getElementById("studentCode").textContent=
+    student.studentCode||student.id;
 
-  const badge = document.getElementById("statusBadge");
-  const status = student.status || "Active";
-  badge.textContent = status;
-  badge.className = status === "Active"
-    ? "badge badge-active"
-    : "badge badge-inactive";
+  const badge=document.getElementById("statusBadge");
+  const status=student.status||"Active";
 
-  const details = document.getElementById("details");
+  badge.textContent=status;
+  badge.className=status==="Active"
+    ?"badge badge-active":"badge badge-inactive";
+
+  const details=document.getElementById("details");
+
   details.replaceChildren(
-    addDetail("Class", student.className),
-    addDetail("Board", student.board),
-    addDetail("WhatsApp", student.whatsapp),
-    addDetail("Admission Date", student.admissionDate)
+    addDetail("Class",student.className),
+    addDetail("Board",student.board),
+    addDetail("WhatsApp",student.whatsapp),
+    addDetail("Admission Date",student.admissionDate),
+    addDetail("Assigned Batches",
+      getBatchNames(student.batches||[])||"No batch assigned")
   );
 
-  const payments = (await DB.getAll("payments"))
-    .filter(p => String(p.studentId) === String(student.id));
+  const payments=(await DB.getAll("payments"))
+    .filter(p=>String(p.studentId)===String(student.id));
 
-  const paid = payments.reduce(
-    (sum, p) => sum + Number(p.amount || 0), 0
+  const paid=payments.reduce(
+    (sum,p)=>sum+Number(p.amount||0),0
   );
 
-  const total = Number(student.totalFees || 0);
-  const feeSummary = document.getElementById("feeSummary");
+  const total=Number(student.totalFees||0);
 
-  feeSummary.replaceChildren(
-    addDetail("Total Fees", formatMoney(total)),
-    addDetail("Paid", formatMoney(paid)),
-    addDetail("Balance", formatMoney(Math.max(0, total - paid)))
+  document.getElementById("feeSummary").replaceChildren(
+    addDetail("Total Fees",formatMoney(total)),
+    addDetail("Paid",formatMoney(paid)),
+    addDetail("Balance",formatMoney(Math.max(0,total-paid)))
   );
 
-  const attendance = (await DB.getAll("attendance"))
-    .filter(r => String(r.studentId) === String(student.id));
+  const attendance=(await DB.getAll("attendance"))
+    .filter(r=>String(r.studentId)===String(student.id));
 
-  const present = attendance.filter(
-    r => r.status === "Present"
-  ).length;
+  const present=attendance.filter(r=>r.status==="Present").length;
+  const absent=attendance.filter(r=>r.status==="Absent").length;
+  const marked=present+absent;
 
-  const absent = attendance.filter(
-    r => r.status === "Absent"
-  ).length;
-
-  const marked = present + absent;
-  const percentage = marked
-    ? (present / marked * 100).toFixed(1)
-    : "0.0";
+  const percentage=marked
+    ?(present/marked*100).toFixed(1):"0.0";
 
   document.getElementById("attendanceSummary").replaceChildren(
-    addDetail("Present", present),
-    addDetail("Absent", absent),
-    addDetail("Attendance", percentage + "%")
+    addDetail("Present",present),
+    addDetail("Absent",absent),
+    addDetail("Attendance",percentage+"%")
   );
 
   setEditFormValues();
 }
 
-document.getElementById("editButton").addEventListener("click", () => {
-  if (!student) return;
+document.getElementById("editButton").addEventListener("click",()=>{
+  if(!student)return;
 
-  const section = document.getElementById("editSection");
-  section.style.display = "block";
+  const section=document.getElementById("editSection");
+  section.style.display="block";
+
   setEditFormValues();
-  section.scrollIntoView({ behavior: "smooth", block: "start" });
+  section.scrollIntoView({behavior:"smooth",block:"start"});
 });
 
-document.getElementById("cancelEdit").addEventListener("click", () => {
-  document.getElementById("editSection").style.display = "none";
-  if (student) setEditFormValues();
+document.getElementById("cancelEdit").addEventListener("click",()=>{
+  document.getElementById("editSection").style.display="none";
+  if(student)setEditFormValues();
 });
 
-document.getElementById("editForm").addEventListener("submit", async event => {
+document.getElementById("editForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  if (!student) return;
+  if(!student)return;
 
-  const name = document.getElementById("editName").value.trim();
-  const whatsapp = document.getElementById("editWhatsapp").value.trim();
-  const totalFees = Number(document.getElementById("editFees").value);
-  const admissionDate =
-    document.getElementById("editAdmissionDate").value;
+  const name=document.getElementById("editName").value.trim();
+  const whatsapp=document.getElementById("editWhatsapp").value.trim();
+  const totalFees=Number(document.getElementById("editFees").value);
+  const admissionDate=document.getElementById("editAdmissionDate").value;
 
-  if (!name) {
-    await Swal.fire("Missing Name", "Please enter the student's name.", "warning");
+  if(!name) {
+    await Swal.fire("Missing Name","Please enter the student's name.","warning");
     return;
   }
 
-  if (whatsapp && !/^[0-9]{10}$/.test(whatsapp)) {
-    await Swal.fire(
-      "Invalid Number",
-      "Enter a valid 10-digit WhatsApp number.",
-      "warning"
-    );
+  if(whatsapp&&!/^[0-9]{10}$/.test(whatsapp)) {
+    await Swal.fire("Invalid Number","Enter a valid 10-digit WhatsApp number.","warning");
     return;
   }
 
-  if (!Number.isFinite(totalFees) || totalFees < 0) {
-    await Swal.fire("Invalid Fees", "Please enter a valid fee amount.", "warning");
+  if(!Number.isFinite(totalFees)||totalFees<0) {
+    await Swal.fire("Invalid Fees","Please enter a valid fee amount.","warning");
     return;
   }
 
-  if (!admissionDate) {
-    await Swal.fire(
-      "Missing Date",
-      "Please select the admission date.",
-      "warning"
-    );
+  if(!admissionDate) {
+    await Swal.fire("Missing Date","Please select the admission date.","warning");
     return;
   }
 
   try {
-    // Keep the same ID and every other existing property.
-    // This updates the student; it does not create a new record.
-    const updatedStudent = {
+    const updatedStudent={
       ...student,
       name,
-      className: document.getElementById("editClass").value,
-      board: document.getElementById("editBoard").value,
+      className:document.getElementById("editClass").value,
+      board:document.getElementById("editBoard").value,
       whatsapp,
       totalFees,
-      admissionDate
+      admissionDate,
+      batches:getSelectedBatches()
     };
 
-    await DB.put("students", updatedStudent);
-    student = updatedStudent;
+    await DB.put("students",updatedStudent);
+    student=updatedStudent;
 
-    document.getElementById("editSection").style.display = "none";
+    document.getElementById("editSection").style.display="none";
+
     await loadProfile();
 
     await Swal.fire(
       "Updated",
-      "Student details have been updated successfully. Existing fee and attendance history is preserved.",
+      "Student details and batch assignments updated successfully.",
       "success"
     );
-  } catch (error) {
+
+  } catch(error) {
     console.error(error);
-    Swal.fire(
-      "Unable to Update",
-      error.message || "Please try again.",
-      "error"
-    );
+    Swal.fire("Unable to Update",error.message||"Please try again.","error");
   }
 });
 
-document.getElementById("statusButton").addEventListener("click", async () => {
-  if (!student) return;
+document.getElementById("statusButton").addEventListener("click",async()=>{
+  if(!student)return;
 
-  const newStatus =
-    (student.status || "Active") === "Active" ? "Deactive" : "Active";
+  const newStatus=(student.status||"Active")==="Active"
+    ?"Deactive":"Active";
 
-  const result = await Swal.fire({
-    title: newStatus + " student?",
-    text: "Historical attendance and fee records will be preserved.",
-    icon: "question",
-    showCancelButton: true,
-    confirmButtonText: "Yes, change status"
+  const result=await Swal.fire({
+    title:newStatus+" student?",
+    text:"Historical attendance and fee records will be preserved.",
+    icon:"question",
+    showCancelButton:true,
+    confirmButtonText:"Yes, change status"
   });
 
-  if (!result.isConfirmed) return;
+  if(!result.isConfirmed)return;
 
   try {
-    student = { ...student, status: newStatus };
-    await DB.put("students", student);
+    student={...student,status:newStatus};
+    await DB.put("students",student);
     await loadProfile();
 
-    Swal.fire(
-      "Updated",
-      "Student status changed to " + newStatus,
-      "success"
-    );
-  } catch (error) {
+    Swal.fire("Updated","Student status changed to "+newStatus,"success");
+
+  } catch(error) {
     console.error(error);
-    Swal.fire("Error", error.message || "Unable to change status.", "error");
+    Swal.fire("Error",error.message||"Unable to change status.","error");
   }
 });
 
-loadProfile().catch(error => {
+renderBatchCheckboxes();
+
+loadProfile().catch(error=>{
   console.error(error);
-  Swal.fire("Error", error.message, "error");
+  Swal.fire("Error",error.message,"error");
 });
 </script>
 </body>

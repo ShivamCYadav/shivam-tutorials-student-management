@@ -8,6 +8,16 @@
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    #batchSelect {
+      min-height: 120px;
+    }
+    .filter-hint {
+      font-size: 12px;
+      color: #777;
+      margin-top: 5px;
+    }
+  </style>
 </head>
 <body>
 
@@ -35,17 +45,21 @@
 <section class="section-card">
 
   <h2>Daily Attendance</h2>
-  <p class="muted">Select a batch to display assigned students.</p>
+  <p class="muted">
+    Select a batch OR a class. Both filters can also be used together.
+  </p>
 
   <div class="form-group" style="margin-top:18px">
-    <label for="batchSelect">Select Batch *</label>
-    <select id="batchSelect">
-      <option value="">Choose Batch</option>
+    <label for="batchSelect">Select Batch (Optional)</label>
+    <select id="batchSelect" multiple>
     </select>
+    <p class="filter-hint">
+      You can select multiple batches. Use Ctrl on desktop or tap options on mobile.
+    </p>
   </div>
 
   <div class="form-group">
-    <label for="classSelect">Filter by Class (Optional)</label>
+    <label for="classSelect">Select Class (Optional)</label>
     <select id="classSelect">
       <option value="">All Classes</option>
     </select>
@@ -74,7 +88,7 @@
   <div id="studentList" class="quick-actions"></div>
 
   <p id="emptyMessage" class="muted" style="margin-top:15px">
-    Select a batch to display students.
+    Select a batch or class to display students.
   </p>
 
 </section>
@@ -156,6 +170,12 @@ function createWhatsAppLink(student,date) {
   return "https://wa.me/"+number+"?text="+encodeURIComponent(message);
 }
 
+function getSelectedBatches() {
+  return Array.from(batchSelect.selectedOptions)
+    .map(option=>option.value)
+    .filter(Boolean);
+}
+
 function populateBatchOptions() {
   BATCHES.forEach(batch=>{
     const option=document.createElement("option");
@@ -198,41 +218,71 @@ async function initialiseAttendance() {
   );
 
   populateBatchOptions();
+  populateClassOptions(activeStudents);
 
   await refreshAttendance();
 }
 
 async function refreshAttendance() {
-  const selectedBatch=batchSelect.value;
+
+  const selectedBatches=getSelectedBatches();
   const selectedClass=classSelect.value;
   const selectedDate=dateInput.value;
 
-  if(!selectedBatch||!selectedDate) {
-    studentList.replaceChildren();
-    visibleStudents=[];
-    attendanceRecords=[];
-    emptyMessage.textContent="Select a batch and date to display students.";
+  studentList.replaceChildren();
+  visibleStudents=[];
+  attendanceRecords=[];
+
+  // At least one filter must be selected.
+  if(!selectedBatches.length&&!selectedClass) {
+    emptyMessage.textContent=
+      "Select a batch OR a class to display students.";
     updateCounts([]);
     return;
   }
 
-  const batchStudents=activeStudents.filter(student=>
-    Array.isArray(student.batches)&&
-    student.batches.includes(selectedBatch)
-  );
+  if(!selectedDate) {
+    emptyMessage.textContent="Please select an attendance date.";
+    updateCounts([]);
+    return;
+  }
 
-  populateClassOptions(batchStudents);
+  // Batch filter is optional.
+  // Class filter is optional.
+  // If both are selected, both conditions must match.
+  visibleStudents=activeStudents.filter(student=>{
 
-  visibleStudents=batchStudents.filter(student=>
-    !selectedClass||student.className===selectedClass
-  );
+    const batchMatch=
+      selectedBatches.length===0 ||
+      (
+        Array.isArray(student.batches) &&
+        student.batches.some(batchId=>
+          selectedBatches.includes(batchId)
+        )
+      );
+
+    const classMatch=
+      !selectedClass ||
+      student.className===selectedClass;
+
+    return batchMatch && classMatch;
+  });
 
   const allRecords=await DB.getAll("attendance");
 
-  // Only records for this particular batch and date are displayed.
+  // Load records for visible students and selected date.
+  // A student can have separate records for different batches.
+  const visibleIds=new Set(
+    visibleStudents.map(student=>String(student.id))
+  );
+
   attendanceRecords=allRecords.filter(record=>
-    record.date===selectedDate&&
-    record.batchId===selectedBatch
+    record.date===selectedDate &&
+    visibleIds.has(String(record.studentId)) &&
+    (
+      selectedBatches.length===0 ||
+      selectedBatches.includes(record.batchId)
+    )
   );
 
   renderStudents(visibleStudents);
@@ -243,7 +293,7 @@ function renderStudents(students) {
 
   if(!students.length) {
     emptyMessage.textContent=
-      "No active students assigned to this batch. Assign the batch from Student Profile.";
+      "No active students found for the selected filter.";
     updateCounts([]);
     return;
   }
@@ -252,11 +302,10 @@ function renderStudents(students) {
     "Tap a student to mark or change attendance.";
 
   students.forEach(student=>{
-    const record=attendanceRecords.find(item=>
+
+    const studentRecords=attendanceRecords.filter(item=>
       String(item.studentId)===String(student.id)
     );
-
-    const status=record?record.status:"";
 
     const card=document.createElement("button");
     card.type="button";
@@ -271,9 +320,29 @@ function renderStudents(students) {
     code.textContent=(student.studentCode||student.id)+
       " • "+(student.className||"");
 
+    const batchInfo=document.createElement("small");
+    const studentBatches=Array.isArray(student.batches)
+      ?student.batches:[];
+    batchInfo.textContent="Batch: "+
+      (studentBatches.length
+        ?studentBatches.map(id=>{
+            const batch=BATCHES.find(b=>b.id===id);
+            return batch?batch.name:id;
+          }).join(", ")
+        :"Not Assigned");
+
     const statusText=document.createElement("span");
     statusText.style.fontSize="12px";
     statusText.style.fontWeight="bold";
+
+    // Display batch-specific attendance when multiple batches
+    // are selected. For class-only filtering, display the
+    // most recently updated record for that date.
+    const latestRecord=studentRecords.sort((a,b)=>
+      String(b.updatedAt||"").localeCompare(String(a.updatedAt||""))
+    )[0];
+
+    const status=latestRecord?latestRecord.status:"";
 
     if(status==="Present") {
       statusText.textContent="✓ PRESENT";
@@ -286,7 +355,7 @@ function renderStudents(students) {
       statusText.style.color="#777";
     }
 
-    card.append(name,code,statusText);
+    card.append(name,code,batchInfo,statusText);
 
     card.addEventListener("click",()=>markAttendance(student));
 
@@ -297,17 +366,57 @@ function renderStudents(students) {
 }
 
 async function markAttendance(student) {
-  const selectedBatch=batchSelect.value;
 
-  const batch=BATCHES.find(b=>b.id===selectedBatch);
+  const selectedBatches=getSelectedBatches();
 
-  if(!batch)return;
+  let applicableBatches=[];
+
+  if(selectedBatches.length) {
+    applicableBatches=BATCHES.filter(batch=>
+      selectedBatches.includes(batch.id) &&
+      Array.isArray(student.batches) &&
+      student.batches.includes(batch.id)
+    );
+  } else {
+    applicableBatches=BATCHES.filter(batch=>
+      Array.isArray(student.batches) &&
+      student.batches.includes(batch.id)
+    );
+  }
+
+  // If student has no assigned batch, create a class-only
+  // attendance record using a dedicated identifier.
+  const unassigned=applicableBatches.length===0;
+
+  const batchOptions=unassigned
+    ?[{id:"UNASSIGNED",name:"No Batch Assigned"}]
+    :applicableBatches;
+
+  let selectedBatch=batchOptions[0];
+
+  if(batchOptions.length>1) {
+    const result=await Swal.fire({
+      title:student.name,
+      text:"Select the batch for attendance.",
+      input:"select",
+      inputOptions:Object.fromEntries(
+        batchOptions.map(batch=>[batch.id,batch.name])
+      ),
+      inputPlaceholder:"Choose Batch",
+      showCancelButton:true,
+      confirmButtonText:"Continue"
+    });
+
+    if(!result.isConfirmed||!result.value)return;
+
+    selectedBatch=batchOptions.find(b=>b.id===result.value);
+  }
 
   const result=await Swal.fire({
     title:student.name,
     html:
       "<p>"+(student.className||"")+"</p>"+
-      "<p>"+batch.name+"</p>"+
+      "<p>"+selectedBatch.name+"</p>"+
       "<p>"+dateInput.value+"</p>"+
       "<p>Choose attendance status:</p>",
     icon:"question",
@@ -337,15 +446,16 @@ async function markAttendance(student) {
     return;
   }
 
-  // Unique record for student + date + batch.
+  const batch=selectedBatch;
+
   const record={
-    id:String(date)+"_"+String(selectedBatch)+"_"+String(student.id),
+    id:String(date)+"_"+String(batch.id)+"_"+String(student.id),
     studentId:String(student.id),
     studentCode:String(student.studentCode||""),
     studentName:String(student.name||""),
     className:String(student.className||""),
     date:String(date),
-    batchId:selectedBatch,
+    batchId:batch.id,
     batchName:batch.name,
     status:String(status),
     updatedAt:new Date().toISOString()
@@ -415,28 +525,37 @@ async function markAttendance(student) {
 }
 
 function updateCounts(students) {
-  const records=students.map(student=>
-    attendanceRecords.find(record=>
+
+  let present=0;
+  let absent=0;
+  let pending=0;
+
+  students.forEach(student=>{
+
+    const records=attendanceRecords.filter(record=>
       String(record.studentId)===String(student.id)
-    )
-  );
+    );
 
-  const present=records.filter(record=>
-    record&&record.status==="Present"
-  ).length;
+    if(!records.length) {
+      pending++;
+      return;
+    }
 
-  const absent=records.filter(record=>
-    record&&record.status==="Absent"
-  ).length;
+    const latest=records.sort((a,b)=>
+      String(b.updatedAt||"").localeCompare(String(a.updatedAt||""))
+    )[0];
+
+    if(latest.status==="Present")present++;
+    else if(latest.status==="Absent")absent++;
+    else pending++;
+  });
 
   document.getElementById("presentCount").textContent=present;
   document.getElementById("absentCount").textContent=absent;
-  document.getElementById("pendingCount").textContent=
-    Math.max(0,students.length-present-absent);
+  document.getElementById("pendingCount").textContent=pending;
 }
 
 batchSelect.addEventListener("change",()=>{
-  classSelect.value="";
   refreshAttendance().catch(error=>
     showError("Unable to load attendance",error)
   );

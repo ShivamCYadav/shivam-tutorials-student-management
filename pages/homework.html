@@ -1,0 +1,701 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homework | Shivam Tutorials</title>
+
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    #batchSelect {
+      min-height: 120px;
+    }
+
+    .filter-hint {
+      font-size: 12px;
+      color: #777;
+      margin-top: 5px;
+    }
+
+    .student-status {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-top: 8px;
+    }
+
+    .status-completed {
+      color: #168443;
+    }
+
+    .status-incomplete {
+      color: #d32f2f;
+    }
+
+    .status-pending {
+      color: #777;
+    }
+
+    .student-card {
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .whatsapp-btn {
+      display: inline-block;
+      background: #25D366;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header class="main-header">
+  <div class="brand">
+    <div class="brand-logo">ST</div>
+    <div>
+      <h1>SHIVAM TUTORIALS</h1>
+      <p>STUDENT MANAGEMENT SYSTEM</p>
+    </div>
+  </div>
+</header>
+
+<nav class="main-nav">
+  <a href="../index.html">Dashboard</a>
+  <a href="add-student.html">Add Student</a>
+  <a href="view-students.html">Students</a>
+  <a href="attendance.html">Attendance</a>
+  <a href="homework.html" class="active">Homework</a>
+  <a href="attendance-report.html">Attendance Report</a>
+  <a href="fees.html">Fees</a>
+  <a href="reports.html">Excel & Reports</a>
+</nav>
+
+<main class="container">
+<section class="section-card">
+
+  <h2>Daily Homework</h2>
+
+  <p class="muted">
+    Select a batch or class. Only students marked PRESENT in attendance
+    will appear here.
+  </p>
+
+  <div class="form-group" style="margin-top:18px">
+    <label for="batchSelect">Select Batch (Optional)</label>
+    <select id="batchSelect" multiple></select>
+
+    <p class="filter-hint">
+      You can select multiple batches.
+    </p>
+  </div>
+
+  <div class="form-group">
+    <label for="classSelect">Select Class (Optional)</label>
+    <select id="classSelect">
+      <option value="">All Classes</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="homeworkDate">Homework Date</label>
+    <input type="date" id="homeworkDate">
+  </div>
+
+  <div class="dashboard-grid">
+
+    <div class="stat-card">
+      <p>Completed</p>
+      <h2 id="completedCount">0</h2>
+    </div>
+
+    <div class="stat-card">
+      <p>Incomplete</p>
+      <h2 id="incompleteCount">0</h2>
+    </div>
+
+    <div class="stat-card">
+      <p>Not Marked</p>
+      <h2 id="pendingCount">0</h2>
+    </div>
+
+  </div>
+
+  <div id="studentList" class="quick-actions"></div>
+
+  <p id="emptyMessage" class="muted" style="margin-top:15px">
+    Select a batch or class to display students.
+  </p>
+
+</section>
+</main>
+
+<footer class="main-footer">
+  <strong>SHIVAM TUTORIALS</strong>
+  <p>Education with Excellence • Since 2019</p>
+</footer>
+
+<script src="../js/database.js"></script>
+
+<script>
+
+const BATCHES = [
+  {id:"WD-01",name:"8 AM – 10 AM (Weekday)"},
+  {id:"WD-02",name:"1 PM – 3 PM (Weekday)"},
+  {id:"WD-03",name:"3 PM – 5 PM (Weekday)"},
+  {id:"WD-04",name:"5 PM – 7 PM (Weekday)"},
+  {id:"WD-05",name:"7 PM – 9 PM (Weekday)"},
+  {id:"WE-01",name:"3 PM – 5 PM (Weekend)"},
+  {id:"WE-02",name:"5 PM – 7 PM (Weekend)"},
+  {id:"WE-03",name:"7 PM – 9 PM (Weekend)"}
+];
+
+const batchSelect = document.getElementById("batchSelect");
+const classSelect = document.getElementById("classSelect");
+const dateInput = document.getElementById("homeworkDate");
+const studentList = document.getElementById("studentList");
+const emptyMessage = document.getElementById("emptyMessage");
+
+let activeStudents = [];
+let visibleStudents = [];
+let attendanceRecords = [];
+let homeworkRecords = [];
+let eligibleBatches = new Map();
+
+function localDateString() {
+  const now = new Date();
+  const local = new Date(
+    now.getTime() - now.getTimezoneOffset() * 60000
+  );
+  return local.toISOString().slice(0,10);
+}
+
+function showError(title,error) {
+  console.error(title,error);
+
+  Swal.fire({
+    icon:"error",
+    title:title,
+    text:error && error.message
+      ? error.message
+      : "An unexpected error occurred."
+  });
+}
+
+function escapeHTML(value) {
+  return String(value || "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function getWhatsAppNumber(value) {
+  let number = String(value || "").replace(/\D/g,"");
+
+  if(number.length === 10) {
+    number = "91" + number;
+  } else if(number.length === 11 && number.startsWith("0")) {
+    number = "91" + number.slice(1);
+  }
+
+  return /^91[6-9][0-9]{9}$/.test(number)
+    ? number
+    : "";
+}
+
+function createWhatsAppLink(student) {
+  const number = getWhatsAppNumber(student.whatsapp);
+
+  if(!number) return "";
+
+  const message =
+    "Namaste Parent,\n\n" +
+    (student.name || "Your child") +
+    " has not completed homework.\n\n" +
+    "SHIVAM TUTORIALS";
+
+  return "https://wa.me/" +
+    number +
+    "?text=" +
+    encodeURIComponent(message);
+}
+
+function getSelectedBatches() {
+  return Array.from(batchSelect.selectedOptions)
+    .map(option => option.value)
+    .filter(Boolean);
+}
+
+function populateBatchOptions() {
+  batchSelect.innerHTML = "";
+
+  BATCHES.forEach(batch => {
+    const option = document.createElement("option");
+    option.value = batch.id;
+    option.textContent = batch.name;
+    batchSelect.appendChild(option);
+  });
+}
+
+function populateClassOptions(students) {
+  const previousValue = classSelect.value;
+
+  classSelect.innerHTML =
+    '<option value="">All Classes</option>';
+
+  const classes = [...new Set(
+    students.map(s => s.className).filter(Boolean)
+  )].sort((a,b) =>
+    a.localeCompare(b,undefined,{numeric:true})
+  );
+
+  classes.forEach(className => {
+    const option = document.createElement("option");
+    option.value = className;
+    option.textContent = className;
+    classSelect.appendChild(option);
+  });
+
+  if(classes.includes(previousValue)) {
+    classSelect.value = previousValue;
+  }
+}
+
+async function initialiseHomework() {
+  await DB.init();
+
+  dateInput.value = localDateString();
+
+  const students = await DB.getAll("students");
+
+  activeStudents = students.filter(student =>
+    String(student.status || "").trim().toLowerCase() === "active"
+  );
+
+  populateBatchOptions();
+  populateClassOptions(activeStudents);
+
+  await refreshHomework();
+}
+
+async function refreshHomework() {
+
+  const selectedBatches = getSelectedBatches();
+  const selectedClass = classSelect.value;
+  const selectedDate = dateInput.value;
+
+  studentList.replaceChildren();
+
+  visibleStudents = [];
+  attendanceRecords = [];
+  homeworkRecords = [];
+  eligibleBatches.clear();
+
+  if(!selectedBatches.length && !selectedClass) {
+    emptyMessage.textContent =
+      "Select a batch or class to display students.";
+
+    updateCounts();
+    return;
+  }
+
+  if(!selectedDate) {
+    emptyMessage.textContent =
+      "Please select a homework date.";
+
+    updateCounts();
+    return;
+  }
+
+  // Filter active students.
+  visibleStudents = activeStudents.filter(student => {
+
+    const batchMatch =
+      selectedBatches.length === 0 ||
+      (
+        Array.isArray(student.batches) &&
+        student.batches.some(id =>
+          selectedBatches.includes(id)
+        )
+      );
+
+    const classMatch =
+      !selectedClass ||
+      student.className === selectedClass;
+
+    return batchMatch && classMatch;
+  });
+
+  if(!visibleStudents.length) {
+    emptyMessage.textContent =
+      "No active students found for this filter.";
+
+    updateCounts();
+    return;
+  }
+
+  const allAttendance = await DB.getAll("attendance");
+
+  const visibleIds = new Set(
+    visibleStudents.map(student => String(student.id))
+  );
+
+  // Only attendance records for the selected date.
+  attendanceRecords = allAttendance.filter(record =>
+    record.date === selectedDate &&
+    visibleIds.has(String(record.studentId)) &&
+    (
+      selectedBatches.length === 0 ||
+      selectedBatches.includes(record.batchId)
+    )
+  );
+
+  // Only students whose attendance is PRESENT.
+  const presentRecords = attendanceRecords.filter(record =>
+    record.status === "Present"
+  );
+
+  // Build a list of present batches for every student.
+  presentRecords.forEach(record => {
+
+    const studentId = String(record.studentId);
+
+    if(!eligibleBatches.has(studentId)) {
+      eligibleBatches.set(studentId, []);
+    }
+
+    const batches = eligibleBatches.get(studentId);
+
+    if(!batches.some(batch => batch.id === record.batchId)) {
+      batches.push({
+        id: record.batchId,
+        name: record.batchName ||
+          (
+            BATCHES.find(b => b.id === record.batchId)?.name ||
+            record.batchId
+          )
+      });
+    }
+  });
+
+  // Keep only students with at least one PRESENT attendance record.
+  visibleStudents = visibleStudents.filter(student =>
+    eligibleBatches.has(String(student.id))
+  );
+
+  const allHomework = await DB.getAll("homework");
+
+  homeworkRecords = allHomework.filter(record =>
+    record.date === selectedDate &&
+    visibleIds.has(String(record.studentId)) &&
+    presentRecords.some(attendance =>
+      String(attendance.studentId) === String(record.studentId) &&
+      attendance.batchId === record.batchId
+    )
+  );
+
+  renderStudents();
+}
+
+function getHomeworkRecord(student,batchId) {
+  return homeworkRecords.find(record =>
+    String(record.studentId) === String(student.id) &&
+    record.batchId === batchId
+  );
+}
+
+function renderStudents() {
+
+  studentList.replaceChildren();
+
+  if(!visibleStudents.length) {
+    emptyMessage.textContent =
+      "No PRESENT students found. Students marked ABSENT or NOT MARKED are not displayed.";
+
+    updateCounts();
+    return;
+  }
+
+  emptyMessage.textContent =
+    "Tap a student to mark homework Completed or Incomplete.";
+
+  visibleStudents.forEach(student => {
+
+    const batches = eligibleBatches.get(String(student.id)) || [];
+
+    const card = document.createElement("button");
+
+    card.type = "button";
+    card.className = "action-card student-card";
+
+    const name = document.createElement("strong");
+    name.textContent = student.name || "Unnamed Student";
+
+    const code = document.createElement("small");
+    code.textContent =
+      (student.studentCode || student.id) +
+      " • " +
+      (student.className || "");
+
+    const batchInfo = document.createElement("small");
+
+    batchInfo.textContent =
+      "Present in: " +
+      batches.map(batch => batch.name).join(", ");
+
+    card.append(name,code,batchInfo);
+
+    batches.forEach(batch => {
+
+      const record = getHomeworkRecord(student,batch.id);
+
+      const statusText = document.createElement("span");
+
+      statusText.className = "student-status";
+
+      const batchStatus = document.createElement("span");
+
+      batchStatus.textContent = batch.name + ": ";
+
+      const statusValue = document.createElement("strong");
+
+      if(record && record.status === "Completed") {
+        statusValue.textContent = "✓ COMPLETED";
+        statusValue.className = "status-completed";
+      } else if(record && record.status === "Incomplete") {
+        statusValue.textContent = "✕ INCOMPLETE";
+        statusValue.className = "status-incomplete";
+      } else {
+        statusValue.textContent = "NOT MARKED";
+        statusValue.className = "status-pending";
+      }
+
+      statusText.append(batchStatus,statusValue);
+      card.appendChild(statusText);
+    });
+
+    card.addEventListener("click",() =>
+      markHomework(student,batches)
+    );
+
+    studentList.appendChild(card);
+  });
+
+  updateCounts();
+}
+
+async function markHomework(student,batches) {
+
+  if(!batches.length) return;
+
+  let selectedBatch = batches[0];
+
+  if(batches.length > 1) {
+
+    const result = await Swal.fire({
+      title:student.name,
+      text:"Select the batch for homework tracking.",
+      input:"select",
+      inputOptions:Object.fromEntries(
+        batches.map(batch => [batch.id,batch.name])
+      ),
+      inputPlaceholder:"Choose Batch",
+      showCancelButton:true,
+      confirmButtonText:"Continue"
+    });
+
+    if(!result.isConfirmed || !result.value) return;
+
+    selectedBatch = batches.find(batch =>
+      batch.id === result.value
+    );
+
+    if(!selectedBatch) return;
+  }
+
+  const existing = getHomeworkRecord(student,selectedBatch.id);
+
+  const result = await Swal.fire({
+    title:student.name,
+    html:
+      "<p>" + escapeHTML(student.className || "") + "</p>" +
+      "<p>" + escapeHTML(selectedBatch.name) + "</p>" +
+      "<p>" + escapeHTML(dateInput.value) + "</p>" +
+      "<p>Choose homework status:</p>",
+    icon:"question",
+    showCancelButton:true,
+    showDenyButton:true,
+    confirmButtonText:"Completed",
+    denyButtonText:"Incomplete",
+    cancelButtonText:"Cancel",
+    confirmButtonColor:"#168443",
+    denyButtonColor:"#d32f2f"
+  });
+
+  let status = "";
+
+  if(result.isConfirmed) {
+    status = "Completed";
+  } else if(result.isDenied) {
+    status = "Incomplete";
+  } else {
+    return;
+  }
+
+  const date = dateInput.value;
+
+  const record = {
+    id:
+      String(date) + "_" +
+      String(selectedBatch.id) + "_" +
+      String(student.id),
+
+    studentId:String(student.id),
+    studentCode:String(student.studentCode || ""),
+    studentName:String(student.name || ""),
+    className:String(student.className || ""),
+
+    date:String(date),
+
+    batchId:selectedBatch.id,
+    batchName:selectedBatch.name,
+
+    status:status,
+    updatedAt:new Date().toISOString()
+  };
+
+  try {
+
+    await DB.put("homework",record);
+
+    await refreshHomework();
+
+    if(status === "Incomplete") {
+
+      const whatsappLink = createWhatsAppLink(student);
+
+      if(whatsappLink) {
+
+        await Swal.fire({
+          icon:"warning",
+          title:"Homework Marked Incomplete",
+
+          html:
+            "<p><strong>" +
+            escapeHTML(student.name) +
+            "</strong> has not completed homework.</p>" +
+
+            '<a href="' + whatsappLink + '" ' +
+            'target="_blank" rel="noopener noreferrer" ' +
+            'class="whatsapp-btn">Send WhatsApp Reminder</a>' +
+
+            '<p style="font-size:12px;margin-top:12px">' +
+            "WhatsApp will open with a prepared message. " +
+            "Please press Send to deliver it." +
+            "</p>",
+
+          confirmButtonText:"Done"
+        });
+
+      } else {
+
+        await Swal.fire({
+          icon:"warning",
+          title:"Homework Saved",
+          text:
+            student.name +
+            " has been marked Incomplete, but no valid WhatsApp number is saved."
+        });
+      }
+
+    } else {
+
+      await Swal.fire({
+        toast:true,
+        position:"top",
+        icon:"success",
+        title:student.name + ": Completed",
+        showConfirmButton:false,
+        timer:1200
+      });
+    }
+
+  } catch(error) {
+    showError("Homework could not be saved",error);
+  }
+}
+
+function updateCounts() {
+
+  let completed = 0;
+  let incomplete = 0;
+  let pending = 0;
+
+  // Count each eligible student-batch assignment.
+  visibleStudents.forEach(student => {
+
+    const batches =
+      eligibleBatches.get(String(student.id)) || [];
+
+    batches.forEach(batch => {
+
+      const record = getHomeworkRecord(student,batch.id);
+
+      if(record && record.status === "Completed") {
+        completed++;
+      } else if(record && record.status === "Incomplete") {
+        incomplete++;
+      } else {
+        pending++;
+      }
+    });
+  });
+
+  document.getElementById("completedCount").textContent = completed;
+  document.getElementById("incompleteCount").textContent = incomplete;
+  document.getElementById("pendingCount").textContent = pending;
+}
+
+batchSelect.addEventListener("change",() => {
+  refreshHomework().catch(error =>
+    showError("Unable to load homework",error)
+  );
+});
+
+classSelect.addEventListener("change",() => {
+  refreshHomework().catch(error =>
+    showError("Unable to load homework",error)
+  );
+});
+
+dateInput.addEventListener("change",() => {
+  refreshHomework().catch(error =>
+    showError("Unable to load homework",error)
+  );
+});
+
+populateBatchOptions();
+
+initialiseHomework().catch(error =>
+  showError("Database Error",error)
+);
+
+</script>
+
+</body>
+</html>

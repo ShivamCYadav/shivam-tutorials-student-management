@@ -1,12 +1,14 @@
 
 const DB = (() => {
   const DB_NAME = "ShivamTutorialsDB";
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
+
   const ALL_STORES = [
     "students",
     "attendance",
     "payments",
-    "settings"
+    "settings",
+    "homework"
   ];
 
   let database = null;
@@ -53,6 +55,18 @@ const DB = (() => {
             keyPath: "key"
           });
         }
+
+        // New Homework Store
+        if (!db.objectStoreNames.contains("homework")) {
+          const store = db.createObjectStore("homework", {
+            keyPath: "id"
+          });
+
+          store.createIndex("date", "date", { unique: false });
+          store.createIndex("studentId", "studentId", { unique: false });
+          store.createIndex("batchId", "batchId", { unique: false });
+          store.createIndex("status", "status", { unique: false });
+        }
       };
 
       request.onsuccess = () => {
@@ -78,6 +92,10 @@ const DB = (() => {
 
   async function operation(storeName, mode, callback) {
     const db = await init();
+
+    if (!db.objectStoreNames.contains(storeName)) {
+      throw new Error("Database store not found: " + storeName);
+    }
 
     return new Promise((resolve, reject) => {
       let transaction;
@@ -116,54 +134,29 @@ const DB = (() => {
   }
 
   function add(storeName, data) {
-    return operation(
-      storeName,
-      "readwrite",
-      store => store.add(data)
-    );
+    return operation(storeName, "readwrite", store => store.add(data));
   }
 
   function put(storeName, data) {
-    return operation(
-      storeName,
-      "readwrite",
-      store => store.put(data)
-    );
+    return operation(storeName, "readwrite", store => store.put(data));
   }
 
   function get(storeName, id) {
-    return operation(
-      storeName,
-      "readonly",
-      store => store.get(id)
-    );
+    return operation(storeName, "readonly", store => store.get(id));
   }
 
   function getAll(storeName) {
-    return operation(
-      storeName,
-      "readonly",
-      store => store.getAll()
-    );
+    return operation(storeName, "readonly", store => store.getAll());
   }
 
   function remove(storeName, id) {
-    return operation(
-      storeName,
-      "readwrite",
-      store => store.delete(id)
-    );
+    return operation(storeName, "readwrite", store => store.delete(id));
   }
 
   function clear(storeName) {
-    return operation(
-      storeName,
-      "readwrite",
-      store => store.clear()
-    );
+    return operation(storeName, "readwrite", store => store.clear());
   }
 
-  // Clear the entire database data while preserving its structure.
   async function resetAll() {
     const db = await init();
 
@@ -171,10 +164,7 @@ const DB = (() => {
       let transaction;
 
       try {
-        transaction = db.transaction(
-          ALL_STORES,
-          "readwrite"
-        );
+        transaction = db.transaction(ALL_STORES, "readwrite");
 
         ALL_STORES.forEach(storeName => {
           transaction.objectStore(storeName).clear();
@@ -185,27 +175,18 @@ const DB = (() => {
         return;
       }
 
-      transaction.oncomplete = () => {
-        resolve(true);
-      };
+      transaction.oncomplete = () => resolve(true);
 
-      transaction.onerror = () => {
-        reject(
-          transaction.error ||
-          new Error("Database reset failed.")
-        );
-      };
+      transaction.onerror = () => reject(
+        transaction.error || new Error("Database reset failed.")
+      );
 
-      transaction.onabort = () => {
-        reject(
-          transaction.error ||
-          new Error("Database reset was cancelled.")
-        );
-      };
+      transaction.onabort = () => reject(
+        transaction.error || new Error("Database reset was cancelled.")
+      );
     });
   }
 
-  // Replaces all supplied stores atomically.
   async function replaceAll(dataByStore) {
     const db = await init();
     const storeNames = Object.keys(dataByStore);
@@ -216,10 +197,7 @@ const DB = (() => {
       let transaction;
 
       try {
-        transaction = db.transaction(
-          storeNames,
-          "readwrite"
-        );
+        transaction = db.transaction(storeNames, "readwrite");
 
         storeNames.forEach(storeName => {
           const store = transaction.objectStore(storeName);
@@ -239,13 +217,11 @@ const DB = (() => {
       transaction.oncomplete = () => resolve(true);
 
       transaction.onerror = () => reject(
-        transaction.error ||
-        new Error("Backup restore failed.")
+        transaction.error || new Error("Backup restore failed.")
       );
 
       transaction.onabort = () => reject(
-        transaction.error ||
-        new Error("Backup restore was cancelled.")
+        transaction.error || new Error("Backup restore was cancelled.")
       );
     });
   }

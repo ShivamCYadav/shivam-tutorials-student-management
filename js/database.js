@@ -1,7 +1,7 @@
 
 const DB = (() => {
   const DB_NAME = "ShivamTutorialsDB";
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
 
   const ALL_STORES = [
     "students",

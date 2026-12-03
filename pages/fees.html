@@ -5,1173 +5,987 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fees | Shivam Tutorials</title>
+
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
+
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-</head>
-<body>
 
-<header class="main-header">
-  <div class="brand">
-    <div class="brand-logo">ST</div>
-    <div>
-      <h1>SHIVAM TUTORIALS</h1>
-      <p>STUDENT MANAGEMENT SYSTEM</p>
-    </div>
-  </div>
-</header>
-
-<nav class="main-nav">
-  <a href="../index.html">Dashboard</a>
-  <a href="add-student.html">Add Student</a>
-  <a href="view-students.html">Students</a>
-  <a href="attendance.html">Attendance</a>
-  <a href="attendance-report.html">Attendance Report</a>
-  <a class="active" href="fees.html">Fees</a>
-  <a href="reports.html">Excel & Reports</a>
-</nav>
-
-<main class="container">
-
-  <section class="section-card">
-    <h2>Fee Management</h2>
-    <p class="muted">Filter students to manage fee payments.</p>
-
-    <div class="form-group">
-      <label>Grade / Class</label>
-      <select id="gradeFilter">
-        <option value="">All Grades</option>
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label>Board</label>
-      <select id="boardFilter">
-        <option value="">All Boards</option>
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label>Student Name</label>
-      <select id="studentSelect">
-        <option value="">All Students</option>
-      </select>
-    </div>
-  </section>
-
-  <section class="section-card">
-    <h3>Student Fee Summary</h3>
-    <div id="studentFeeInfo" class="muted">
-      Select a student to view fee details.
-    </div>
-  </section>
-
-  <section class="section-card">
-    <h2>Record Fee Payment</h2>
-
-    <form id="paymentForm">
-
-      <div class="form-group">
-        <label>Payment Amount (₹)</label>
-        <input type="number" id="amount" min="1" step="1" required>
-      </div>
-
-      <div class="form-group">
-        <label>Payment Date</label>
-        <input type="date" id="paymentDate" required>
-      </div>
-
-      <div class="form-group">
-        <label>Payment Mode</label>
-        <select id="paymentMode">
-          <option>Cash</option>
-          <option>UPI</option>
-          <option>Bank Transfer</option>
-          <option>Other</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>Notes / Receipt Number</label>
-        <input type="text" id="notes">
-      </div>
-
-      <button class="btn" type="submit">Save Payment</button>
-
-    </form>
-  </section>
-
-  <section class="section-card">
-    <h2>Payment History</h2>
-    <p class="muted">
-      Edit, delete or send payment receipts through WhatsApp.
-    </p>
-
-    <div style="overflow-x:auto">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Student</th>
-            <th>Class</th>
-            <th>Board</th>
-            <th>Amount</th>
-            <th>Mode</th>
-            <th>Notes</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="paymentRows"></tbody>
-      </table>
-    </div>
-  </section>
-
-</main>
-
-<footer class="main-footer">
-  <strong>SHIVAM TUTORIALS</strong>
-  <p>Education with Excellence • Since 2019</p>
-</footer>
-
-<script src="../js/database.js"></script>
-
-<script>
-
-let students = [];
-let allPayments = [];
-
-const $ = id => document.getElementById(id);
-
-function today() {
-  const d = new Date();
-  return new Date(
-    d.getTime() - d.getTimezoneOffset() * 60000
-  ).toISOString().slice(0, 10);
-}
-
-function money(amount) {
-  return "₹" + Number(amount || 0).toLocaleString("en-IN");
-}
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[char]);
-}
-
-// ----------------------------------
-// WHATSAPP FUNCTIONS
-// ----------------------------------
-
-function getWhatsAppNumber(student) {
-
-  let number = String(student?.whatsapp || "")
-    .replace(/\D/g, "");
-
-  if (number.length === 10) {
-    number = "91" + number;
-  }
-
-  if (number.length === 12 && number.startsWith("91")) {
-    return number;
-  }
-
-  return null;
-}
-
-function buildFeeMessage(student, payment, updated = false) {
-
-  function formatDate(dateValue) {
-
-    if (!dateValue) return "-";
-
-    return new Date(dateValue + "T00:00:00")
-      .toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric"
-      });
-  }
-
-  // Get previous payments, excluding the current payment.
-  const previousPayments = allPayments
-    .filter(p =>
-      String(p.studentId) === String(student.id) &&
-      String(p.id) !== String(payment.id)
-    )
-    .sort((a, b) =>
-      String(a.date || "").localeCompare(String(b.date || ""))
-    );
-
-  const previousPaid = previousPayments.reduce(
-    (sum, p) => sum + Number(p.amount || 0), 0
-  );
-
-  const currentAmount = Number(payment.amount || 0);
-
-  const totalPaid = previousPaid + currentAmount;
-
-  const totalFees = Number(student.totalFees || 0);
-
-  const remaining = totalFees - totalPaid;
-
-  const previousPaymentLines = previousPayments.length
-    ? previousPayments.map((p, index) =>
-        `${index + 1}. ${money(p.amount)} - ${p.mode || "-"} - ${formatDate(p.date)}`
-      )
-    : ["None"];
-
-  const message = [
-
-    updated
-      ? "UPDATED FEE PAYMENT RECEIPT"
-      : "FEE PAYMENT RECEIPT",
-
-    "",
-    "Dear Parent,",
-    "",
-    "Student Name: " + student.name,
-    "",
-    "Total Fees: " + money(totalFees),
-    "",
-    "Previous Payments:",
-    ...previousPaymentLines,
-    "",
-    "Amount Received: " + money(currentAmount) +
-      " - " + (payment.mode || "-") +
-      " - " + formatDate(payment.date),
-    "",
-    "Total Fees Paid: " + money(totalPaid),
-    "",
-    "Fees Remaining: " + money(remaining),
-    "",
-    "SHIVAM TUTORIALS"
-
-  ];
-
-  return message.join("\n");
-}
-
-async function offerWhatsApp(payment, updated = false) {
-
-  // Refresh payment history before building receipt.
-  allPayments = await DB.getAll("payments");
-
-  const student = students.find(
-    s => String(s.id) === String(payment.studentId)
-  );
-
-  if (!student) {
-
-    await Swal.fire(
-      "Student Not Found",
-      "Payment saved, but the student record could not be found.",
-      "warning"
-    );
-
-    return;
-  }
-
-  const number = getWhatsAppNumber(student);
-
-  if (!number) {
-
-    await Swal.fire({
-      icon: "warning",
-      title: "WhatsApp Number Missing",
-      text: student.name +
-        " does not have a valid Indian 10-digit WhatsApp number saved. Payment was saved successfully."
-    });
-
-    return;
-  }
-
-  const message = buildFeeMessage(
-    student,
-    payment,
-    updated
-  );
-
-  const whatsappURL =
-    "https://wa.me/" + number +
-    "?text=" + encodeURIComponent(message);
-
-  await Swal.fire({
-
-    icon: "success",
-
-    title: updated
-      ? "Payment Updated!"
-      : "Payment Saved!",
-
-    html: `
-      <p>
-        ${updated
-          ? "Would you like to send the updated receipt?"
-          : "Would you like to send the payment receipt?"}
-      </p>
-
-      <p><strong>${escapeHTML(student.name)}</strong></p>
-
-      <p>WhatsApp: ${escapeHTML(number)}</p>
-
-      <a
-        href="${whatsappURL}"
-        target="_blank"
-        rel="noopener noreferrer"
-        style="
-          display:inline-block;
-          background:#25D366;
-          color:white;
-          padding:12px 22px;
-          border-radius:6px;
-          text-decoration:none;
-          font-weight:bold;
-          margin-top:12px;
-        "
-      >
-        Send on WhatsApp
-      </a>
-
-      <p style="font-size:12px;margin-top:15px">
-        Review the message in WhatsApp and press Send.
-      </p>
-    `,
-
-    showConfirmButton: false,
-    showCancelButton: true,
-    cancelButtonText: "Close"
-
-  });
-
-}
-
-// ----------------------------------
-// INITIALIZE
-// ----------------------------------
-
-async function loadFees() {
-
-  await DB.init();
-
-  students = await DB.getAll("students");
-  allPayments = await DB.getAll("payments");
-
-  populateGradeFilter();
-
-  $("paymentDate").value = today();
-
-  refreshStudentFilters();
-
-  await renderPayments();
-}
-
-// ----------------------------------
-// GRADE FILTER
-// ----------------------------------
-
-function populateGradeFilter() {
-
-  const select = $("gradeFilter");
-
-  select.innerHTML =
-    '<option value="">All Grades</option>';
-
-  const grades = [
-    ...new Set(
-      students.map(s => s.className).filter(Boolean)
-    )
-  ].sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true })
-  );
-
-  grades.forEach(grade => {
-
-    const option = document.createElement("option");
-
-    option.value = grade;
-    option.textContent = grade;
-
-    select.appendChild(option);
-
-  });
-}
-
-// ----------------------------------
-// BOARD FILTER
-// ----------------------------------
-
-function populateBoardFilter() {
-
-  const grade = $("gradeFilter").value;
-
-  const select = $("boardFilter");
-
-  const previousBoard = select.value;
-
-  select.innerHTML =
-    '<option value="">All Boards</option>';
-
-  let filtered = students;
-
-  if (grade) {
-    filtered = filtered.filter(
-      s => s.className === grade
-    );
-  }
-
-  const boards = [
-    ...new Set(
-      filtered.map(s => s.board).filter(Boolean)
-    )
-  ].sort();
-
-  boards.forEach(board => {
-
-    const option = document.createElement("option");
-
-    option.value = board;
-    option.textContent = board;
-
-    select.appendChild(option);
-
-  });
-
-  if (boards.includes(previousBoard)) {
-    select.value = previousBoard;
-  }
-}
-
-// ----------------------------------
-// STUDENT FILTER
-// ----------------------------------
-
-function getFilteredStudents() {
-
-  const grade = $("gradeFilter").value;
-  const board = $("boardFilter").value;
-
-  return students.filter(student => {
-
-    const gradeMatch =
-      !grade || student.className === grade;
-
-    const boardMatch =
-      !board || student.board === board;
-
-    return gradeMatch && boardMatch;
-
-  }).sort((a, b) =>
-    a.name.localeCompare(b.name)
-  );
-}
-
-function refreshStudentFilters() {
-
-  populateBoardFilter();
-
-  const filtered = getFilteredStudents();
-
-  const select = $("studentSelect");
-
-  const previousStudent = select.value;
-
-  select.innerHTML =
-    '<option value="">All Students</option>';
-
-  filtered.forEach(student => {
-
-    const option = document.createElement("option");
-
-    option.value = student.id;
-
-    option.textContent =
-      student.name + " (" + student.className + ")";
-
-    select.appendChild(option);
-
-  });
-
-  if (filtered.some(
-    s => String(s.id) === previousStudent
-  )) {
-    select.value = previousStudent;
-  } else {
-    select.value = "";
-  }
-}
-
-$("gradeFilter").addEventListener("change", async () => {
-
-  $("studentSelect").value = "";
-
-  refreshStudentFilters();
-
-  await updateStudentInfo();
-  await renderPayments();
-
-});
-
-$("boardFilter").addEventListener("change", async () => {
-
-  $("studentSelect").value = "";
-
-  refreshStudentFilters();
-
-  await updateStudentInfo();
-  await renderPayments();
-
-});
-
-$("studentSelect").addEventListener("change", async () => {
-
-  await updateStudentInfo();
-  await renderPayments();
-
-});
-
-// ----------------------------------
-// FEE SUMMARY
-// ----------------------------------
-
-async function updateStudentInfo() {
-
-  const studentId = $("studentSelect").value;
-
-  const info = $("studentFeeInfo");
-
-  if (!studentId) {
-
-    info.textContent =
-      "Select a student to view their fee details.";
-
-    return;
-  }
-
-  const student = students.find(
-    s => String(s.id) === studentId
-  );
-
-  if (!student) {
-    info.textContent = "";
-    return;
-  }
-
-  allPayments = await DB.getAll("payments");
-
-  const payments = allPayments.filter(
-    p => String(p.studentId) === String(student.id)
-  );
-
-  const paid = payments.reduce(
-    (sum, p) => sum + Number(p.amount || 0), 0
-  );
-
-  const total = Number(student.totalFees || 0);
-
-  const balance = total - paid;
-
-  info.innerHTML = `
-    <div style="padding:12px 0;line-height:2">
-
-      <strong>${escapeHTML(student.name)}</strong>
-
-      <br>
-
-      Class: ${escapeHTML(student.className)}
-      |
-      Board: ${escapeHTML(student.board || "-")}
-
-      <hr>
-
-      <div>Total Fees: <strong>${money(total)}</strong></div>
-
-      <div>
-        Paid Fees:
-        <strong style="color:green">${money(paid)}</strong>
-      </div>
-
-      <div>
-        Remaining Balance:
-        <strong style="color:${balance > 0 ? 'red' : 'green'}">
-          ${money(balance)}
-        </strong>
-      </div>
-
-    </div>
-  `;
-
-}
-
-// ----------------------------------
-// PAYMENT HISTORY
-// ----------------------------------
-
-async function renderPayments() {
-
-  allPayments = await DB.getAll("payments");
-
-  const tbody = $("paymentRows");
-
-  tbody.innerHTML = "";
-
-  const grade = $("gradeFilter").value;
-  const board = $("boardFilter").value;
-  const studentId = $("studentSelect").value;
-
-  const filteredPayments = allPayments.filter(payment => {
-
-    const student = students.find(
-      s => String(s.id) === String(payment.studentId)
-    );
-
-    const gradeMatch =
-      !grade || student?.className === grade;
-
-    const boardMatch =
-      !board || student?.board === board;
-
-    const studentMatch =
-      !studentId ||
-      String(payment.studentId) === studentId;
-
-    return gradeMatch && boardMatch && studentMatch;
-
-  });
-
-  filteredPayments.sort((a, b) =>
-    String(b.date || "").localeCompare(String(a.date || ""))
-  );
-
-  if (!filteredPayments.length) {
-
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="8">No payment records found.</td>
-      </tr>
-    `;
-
-    return;
-  }
-
-  filteredPayments.forEach(payment => {
-
-    const student = students.find(
-      s => String(s.id) === String(payment.studentId)
-    );
-
-    const row = document.createElement("tr");
-
-    const values = [
-      payment.date || "",
-      student?.name || payment.studentName || "Unknown",
-      student?.className || "-",
-      student?.board || "-",
-      money(payment.amount),
-      payment.mode || "",
-      payment.notes || ""
-    ];
-
-    values.forEach(value => {
-
-      const td = document.createElement("td");
-
-      td.textContent = value;
-
-      row.appendChild(td);
-
-    });
-
-    const actionCell = document.createElement("td");
-
-    const editButton = document.createElement("button");
-
-    editButton.type = "button";
-    editButton.textContent = "Edit";
-    editButton.className = "btn btn-secondary";
-    editButton.style.margin = "3px";
-
-    editButton.addEventListener("click", () => {
-      editPayment(payment.id);
-    });
-
-    const deleteButton = document.createElement("button");
-
-    deleteButton.type = "button";
-    deleteButton.textContent = "Delete";
-    deleteButton.className = "btn";
-    deleteButton.style.background = "#c62828";
-    deleteButton.style.margin = "3px";
-
-    deleteButton.addEventListener("click", () => {
-      deletePayment(payment.id);
-    });
-
-    const whatsappButton = document.createElement("button");
-
-    whatsappButton.type = "button";
-    whatsappButton.textContent = "WhatsApp";
-    whatsappButton.className = "btn";
-    whatsappButton.style.background = "#25D366";
-    whatsappButton.style.color = "#fff";
-    whatsappButton.style.margin = "3px";
-
-    whatsappButton.addEventListener("click", () => {
-      offerWhatsApp(payment, false);
-    });
-
-    actionCell.appendChild(editButton);
-    actionCell.appendChild(deleteButton);
-    actionCell.appendChild(whatsappButton);
-
-    row.appendChild(actionCell);
-
-    tbody.appendChild(row);
-
-  });
-
-}
-
-// ----------------------------------
-// SAVE NEW PAYMENT
-// ----------------------------------
-
-$("paymentForm").addEventListener("submit", async e => {
-
-  e.preventDefault();
-
-  const studentId = $("studentSelect").value;
-
-  const student = students.find(
-    s => String(s.id) === studentId
-  );
-
-  const amount = Number($("amount").value);
-
-  const date = $("paymentDate").value;
-
-  if (!student) {
-
-    Swal.fire(
-      "Select Student",
-      "Please select a student before recording payment.",
-      "warning"
-    );
-
-    return;
-  }
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-
-    Swal.fire(
-      "Invalid Amount",
-      "Enter a payment greater than zero.",
-      "warning"
-    );
-
-    return;
-  }
-
-  if (!date) {
-
-    Swal.fire(
-      "Select Date",
-      "Please select payment date.",
-      "warning"
-    );
-
-    return;
-  }
-
-  allPayments = await DB.getAll("payments");
-
-  const alreadyPaid = allPayments
-    .filter(p =>
-      String(p.studentId) === String(student.id)
-    )
-    .reduce(
-      (sum, p) => sum + Number(p.amount || 0), 0
-    );
-
-  if (
-    alreadyPaid + amount >
-    Number(student.totalFees || 0)
-  ) {
-
-    const result = await Swal.fire({
-
-      icon: "warning",
-
-      title: "Payment exceeds remaining fees",
-
-      text: "Do you still want to record this payment?",
-
-      showCancelButton: true,
-
-      confirmButtonText: "Record anyway"
-
-    });
-
-    if (!result.isConfirmed) return;
-
-  }
-
-  const payment = {
-
-    id: "PAY" + Date.now(),
-
-    studentId: student.id,
-
-    studentName: student.name,
-
-    amount,
-
-    date,
-
-    mode: $("paymentMode").value,
-
-    notes: $("notes").value.trim(),
-
-    createdAt: new Date().toISOString()
-
-  };
-
-  try {
-
-    await DB.add("payments", payment);
-
-    $("amount").value = "";
-    $("notes").value = "";
-    $("paymentDate").value = today();
-    $("paymentMode").value = "Cash";
-
-    await updateStudentInfo();
-    await renderPayments();
-
-    await offerWhatsApp(payment, false);
-
-  } catch (error) {
-
-    Swal.fire("Error", error.message, "error");
-
-  }
-
-});
-
-// ----------------------------------
-// EDIT PAYMENT
-// ----------------------------------
-
-async function editPayment(paymentId) {
-
-  const payment = await DB.get("payments", paymentId);
-
-  if (!payment) {
-
-    Swal.fire(
-      "Not Found",
-      "Payment record not found.",
-      "error"
-    );
-
-    return;
-  }
-
-  const student = students.find(
-    s => String(s.id) === String(payment.studentId)
-  );
-
-  const modes = [
-    "Cash",
-    "UPI",
-    "Bank Transfer",
-    "Other"
-  ];
-
-  if (payment.mode && !modes.includes(payment.mode)) {
-    modes.push(payment.mode);
-  }
-
-  const modeOptions = modes.map(mode => `
-    <option value="${escapeHTML(mode)}"
-      ${mode === payment.mode ? "selected" : ""}>
-      ${escapeHTML(mode)}
-    </option>
-  `).join("");
-
-  const result = await Swal.fire({
-
-    title: "Edit Payment",
-
-    html: `
-      <div style="text-align:left">
-
-        <label>Student</label>
-
-        <input
-          class="swal2-input"
-          value="${escapeHTML(
-            student?.name || payment.studentName || "Unknown"
-          )}"
-          disabled
-        >
-
-        <label>Payment Amount (₹)</label>
-
-        <input
-          id="editAmount"
-          type="number"
-          min="1"
-          step="1"
-          class="swal2-input"
-          value="${escapeHTML(payment.amount)}"
-        >
-
-        <label>Payment Date</label>
-
-        <input
-          id="editDate"
-          type="date"
-          class="swal2-input"
-          value="${escapeHTML(payment.date || "")}"
-        >
-
-        <label>Payment Mode</label>
-
-        <select id="editMode" class="swal2-select">
-          ${modeOptions}
-        </select>
-
-        <label>Notes / Receipt Number</label>
-
-        <input
-          id="editNotes"
-          class="swal2-input"
-          value="${escapeHTML(payment.notes || "")}"
-        >
-
-      </div>
-    `,
-
-    showCancelButton: true,
-
-    confirmButtonText: "Update Payment",
-
-    cancelButtonText: "Cancel",
-
-    focusConfirm: false,
-
-    preConfirm: () => {
-
-      const amount = Number(
-        document.getElementById("editAmount").value
-      );
-
-      const date =
-        document.getElementById("editDate").value;
-
-      if (!Number.isFinite(amount) || amount <= 0) {
-
-        Swal.showValidationMessage(
-          "Enter a valid payment amount."
-        );
-
-        return false;
-      }
-
-      if (!date) {
-
-        Swal.showValidationMessage(
-          "Please select payment date."
-        );
-
-        return false;
-      }
-
-      return {
-
-        amount,
-
-        date,
-
-        mode: document.getElementById("editMode").value,
-
-        notes: document.getElementById("editNotes").value.trim()
-
-      };
-
+  <style>
+    .fees-page {
+      padding: 16px;
+      max-width: 1200px;
+      margin: auto;
     }
 
-  });
+    .fees-card {
+      background: var(--card-bg, #fff);
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
 
-  if (!result.isConfirmed) return;
+    .fees-card h2 {
+      margin-top: 0;
+      margin-bottom: 14px;
+    }
 
-  const updated = result.value;
+    .fees-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
 
-  allPayments = await DB.getAll("payments");
+    .fees-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
 
-  const otherPayments = allPayments.filter(
-    p =>
-      String(p.studentId) === String(payment.studentId) &&
-      String(p.id) !== String(payment.id)
-  );
+    .fees-field label {
+      font-weight: 600;
+      font-size: 14px;
+    }
 
-  const alreadyPaid = otherPayments.reduce(
-    (sum, p) => sum + Number(p.amount || 0), 0
-  );
+    .fees-field input,
+    .fees-field select,
+    .fees-field textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      box-sizing: border-box;
+    }
 
-  if (
-    student &&
-    alreadyPaid + updated.amount >
-    Number(student.totalFees || 0)
-  ) {
+    .fees-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
 
-    const warning = await Swal.fire({
+    .summary-box {
+      padding: 13px;
+      border-radius: 9px;
+      background: #f3f4f6;
+    }
 
-      icon: "warning",
+    .summary-box small {
+      display: block;
+      color: #555;
+      margin-bottom: 5px;
+    }
 
-      title: "Payment exceeds remaining fees",
+    .summary-box strong {
+      font-size: 19px;
+    }
 
-      text: "Do you still want to update this payment?",
+    .fees-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
 
-      showCancelButton: true,
+    .fees-btn {
+      border: 0;
+      border-radius: 7px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
 
-      confirmButtonText: "Update anyway"
+    .fees-primary {
+      background: #2563eb;
+      color: white;
+    }
 
+    .fees-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .fees-danger {
+      background: #dc2626;
+      color: white;
+    }
+
+    .fees-success {
+      background: #16a34a;
+      color: white;
+    }
+
+    .fees-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .fees-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 750px;
+    }
+
+    .fees-table th,
+    .fees-table td {
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    .fees-table th {
+      background: #f3f4f6;
+    }
+
+    .fees-table button {
+      margin: 2px;
+      padding: 6px 9px;
+      border: 0;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .pagination select {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+    }
+
+    .pagination button {
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+    }
+
+    .pagination button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .manual-note {
+      color: #6b7280;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .student-whatsapp {
+      color: #15803d;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    @media (max-width: 600px) {
+      .fees-page {
+        padding: 10px;
+      }
+
+      .fees-card {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="fees-page">
+
+    <h1>Fees Management</h1>
+
+    <!-- FILTERS -->
+    <section class="fees-card">
+      <h2>Search Students</h2>
+
+      <div class="fees-grid">
+        <div class="fees-field">
+          <label for="filterName">Student Name</label>
+          <input type="search" id="filterName" placeholder="Search student">
+        </div>
+
+        <div class="fees-field">
+          <label for="filterClass">Standard</label>
+          <select id="filterClass">
+            <option value="">All Standards</option>
+          </select>
+        </div>
+
+        <div class="fees-field">
+          <label for="filterBoard">Board</label>
+          <select id="filterBoard">
+            <option value="">All Boards</option>
+            <option value="SSC">SSC</option>
+            <option value="CBSE">CBSE</option>
+            <option value="ICSE">ICSE</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENT FEE SUMMARY -->
+    <section class="fees-card">
+      <h2>Student Fee Summary</h2>
+
+      <div class="fees-field">
+        <label for="studentSelect">Select Student</label>
+        <select id="studentSelect">
+          <option value="">Select Student</option>
+        </select>
+      </div>
+
+      <div id="studentFeeInfo">
+        <p class="manual-note">Select a student to view fee details.</p>
+      </div>
+    </section>
+
+    <!-- ADD PAYMENT -->
+    <section class="fees-card">
+      <h2 id="paymentFormTitle">Add Fee Payment</h2>
+
+      <form id="paymentForm">
+        <input type="hidden" id="editPaymentId">
+
+        <div class="fees-grid">
+          <div class="fees-field">
+            <label for="paymentAmount">Payment Amount (₹)</label>
+            <input
+              type="number"
+              id="paymentAmount"
+              min="1"
+              step="0.01"
+              required
+              placeholder="Enter amount"
+            >
+          </div>
+
+          <div class="fees-field">
+            <label for="paymentDate">Payment Date</label>
+            <input type="date" id="paymentDate" required>
+          </div>
+
+          <div class="fees-field">
+            <label for="paymentMode">Payment Mode</label>
+            <select id="paymentMode" required>
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="fees-field">
+            <label for="paymentNotes">Notes</label>
+            <input
+              type="text"
+              id="paymentNotes"
+              placeholder="Optional notes"
+            >
+          </div>
+        </div>
+
+        <div class="fees-actions">
+          <button type="submit" class="fees-btn fees-primary" id="savePaymentBtn">
+            Save Payment
+          </button>
+
+          <button
+            type="button"
+            class="fees-btn fees-secondary"
+            id="cancelEditBtn"
+            style="display:none"
+          >
+            Cancel Edit
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- PAYMENT HISTORY -->
+    <section class="fees-card">
+      <h2>Payment History</h2>
+
+      <div class="fees-table-wrap">
+        <table class="fees-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Class</th>
+              <th>Board</th>
+              <th>Amount</th>
+              <th>Mode</th>
+              <th>Notes</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody id="paymentRows">
+            <tr>
+              <td colspan="8">Loading payments...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div>
+          <label for="pageSize">Show:</label>
+          <select id="pageSize">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="all">All</option>
+          </select>
+          <span>entries</span>
+        </div>
+
+        <div>
+          <span id="pageInfo">Page 1 of 1</span>
+          <button type="button" id="prevPage">Previous</button>
+          <button type="button" id="nextPage">Next</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="../js/database.js"></script>
+
+  <script>
+    const FEES_REMINDER_KEY = "dashboardFeesReminder";
+
+    let students = [];
+    let allPayments = [];
+    let manualFeesAmounts = {};
+
+    let currentPage = 1;
+    let pageSize = 10;
+
+    const studentSelect = document.getElementById("studentSelect");
+    const paymentForm = document.getElementById("paymentForm");
+    const paymentRows = document.getElementById("paymentRows");
+    const studentFeeInfo = document.getElementById("studentFeeInfo");
+
+    const filterName = document.getElementById("filterName");
+    const filterClass = document.getElementById("filterClass");
+    const filterBoard = document.getElementById("filterBoard");
+
+    const pageSizeSelect = document.getElementById("pageSize");
+    const pageInfo = document.getElementById("pageInfo");
+    const prevPage = document.getElementById("prevPage");
+    const nextPage = document.getElementById("nextPage");
+
+    const editPaymentId = document.getElementById("editPaymentId");
+    const paymentAmount = document.getElementById("paymentAmount");
+    const paymentDate = document.getElementById("paymentDate");
+    const paymentMode = document.getElementById("paymentMode");
+    const paymentNotes = document.getElementById("paymentNotes");
+
+    function money(value) {
+      return "₹" + Number(value || 0).toLocaleString("en-IN", {
+        maximumFractionDigits: 2
+      });
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    function normalizePhone(phone) {
+      let number = String(phone || "").replace(/\D/g, "");
+
+      if (number.length === 10) {
+        number = "91" + number;
+      }
+
+      if (number.length !== 12 || !number.startsWith("91")) {
+        return "";
+      }
+
+      return number;
+    }
+
+    function getStudent(studentId) {
+      return students.find(s => String(s.id) === String(studentId));
+    }
+
+    function getStudentPayments(studentId) {
+      return allPayments.filter(
+        p => String(p.studentId) === String(studentId)
+      );
+    }
+
+    function getActualPaid(studentId) {
+      return getStudentPayments(studentId).reduce(
+        (sum, p) => sum + Number(p.amount || 0),
+        0
+      );
+    }
+
+    function getFeeSummary(student) {
+      const actualPaid = getActualPaid(student.id);
+      const manual = manualFeesAmounts[String(student.id)];
+
+      if (manual) {
+        const paid = Number(manual.paid || 0);
+        const remaining = Number(manual.remaining || 0);
+
+        return {
+          paid,
+          remaining,
+          total: paid + remaining,
+          isManual: true
+        };
+      }
+
+      const total = Number(student.totalFees || 0);
+
+      return {
+        paid: actualPaid,
+        remaining: Math.max(0, total - actualPaid),
+        total,
+        isManual: false
+      };
+    }
+
+    async function loadManualFeesAmounts() {
+      const saved = await DB.get("settings", FEES_REMINDER_KEY);
+
+      manualFeesAmounts =
+        saved && saved.value && typeof saved.value === "object"
+          ? saved.value
+          : {};
+    }
+
+    function populateFilters() {
+      const classes = [...new Set(
+        students.map(s => s.className).filter(Boolean)
+      )];
+
+      classes.sort((a, b) =>
+        String(a).localeCompare(String(b), undefined, { numeric: true })
+      );
+
+      filterClass.innerHTML =
+        '<option value="">All Standards</option>';
+
+      classes.forEach(className => {
+        const option = document.createElement("option");
+        option.value = className;
+        option.textContent = className;
+        filterClass.appendChild(option);
+      });
+    }
+
+    function populateStudents() {
+      const previousValue = studentSelect.value;
+
+      const nameQuery = filterName.value.trim().toLowerCase();
+      const classValue = filterClass.value;
+      const boardValue = filterBoard.value;
+
+      const filtered = students.filter(student => {
+        const nameMatch = (student.name || "")
+          .toLowerCase()
+          .includes(nameQuery);
+
+        const classMatch =
+          !classValue || student.className === classValue;
+
+        const boardMatch =
+          !boardValue || student.board === boardValue;
+
+        return nameMatch && classMatch && boardMatch;
+      });
+
+      studentSelect.innerHTML =
+        '<option value="">Select Student</option>';
+
+      filtered.sort((a, b) =>
+        String(a.name || "").localeCompare(String(b.name || ""))
+      );
+
+      filtered.forEach(student => {
+        const option = document.createElement("option");
+        option.value = student.id;
+        option.textContent =
+          `${student.name} - ${student.className || ""} (${student.board || ""})`;
+
+        studentSelect.appendChild(option);
+      });
+
+      if (filtered.some(s => String(s.id) === previousValue)) {
+        studentSelect.value = previousValue;
+      }
+
+      updateStudentInfo();
+    }
+
+    function updateStudentInfo() {
+      const student = getStudent(studentSelect.value);
+
+      if (!student) {
+        studentFeeInfo.innerHTML =
+          '<p class="manual-note">Select a student to view fee details.</p>';
+        return;
+      }
+
+      const summary = getFeeSummary(student);
+
+      const manualText = summary.isManual
+        ? "Dashboard manual amounts"
+        : "Based on payment records and total fees";
+
+      studentFeeInfo.innerHTML = `
+        <div class="fees-summary">
+          <div class="summary-box">
+            <small>Total Fees</small>
+            <strong>${money(summary.total)}</strong>
+          </div>
+
+          <div class="summary-box">
+            <small>Paid Amount</small>
+            <strong>${money(summary.paid)}</strong>
+          </div>
+
+          <div class="summary-box">
+            <small>Remaining Amount</small>
+            <strong>${money(summary.remaining)}</strong>
+          </div>
+        </div>
+
+        <p class="manual-note">${manualText}</p>
+      `;
+    }
+
+    function getFilteredPayments() {
+      const nameQuery = filterName.value.trim().toLowerCase();
+      const classValue = filterClass.value;
+      const boardValue = filterBoard.value;
+      const selectedStudent = studentSelect.value;
+
+      return allPayments
+        .filter(payment => {
+          const student = getStudent(payment.studentId);
+
+          if (!student) return false;
+
+          const nameMatch = (student.name || "")
+            .toLowerCase()
+            .includes(nameQuery);
+
+          const classMatch =
+            !classValue || student.className === classValue;
+
+          const boardMatch =
+            !boardValue || student.board === boardValue;
+
+          const studentMatch =
+            !selectedStudent ||
+            String(payment.studentId) === String(selectedStudent);
+
+          return nameMatch && classMatch && boardMatch && studentMatch;
+        })
+        .sort((a, b) =>
+          String(b.date || "").localeCompare(String(a.date || ""))
+        );
+    }
+
+    function renderPayments() {
+      const filteredPayments = getFilteredPayments();
+
+      const total = filteredPayments.length;
+      const totalPages = pageSize === "all"
+        ? 1
+        : Math.max(1, Math.ceil(total / pageSize));
+
+      currentPage = Math.min(currentPage, totalPages);
+
+      const startIndex = pageSize === "all"
+        ? 0
+        : (currentPage - 1) * pageSize;
+
+      const visiblePayments = pageSize === "all"
+        ? filteredPayments
+        : filteredPayments.slice(startIndex, startIndex + pageSize);
+
+      paymentRows.innerHTML = "";
+
+      if (!visiblePayments.length) {
+        paymentRows.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align:center">
+              No payment records found.
+            </td>
+          </tr>
+        `;
+      } else {
+        visiblePayments.forEach(payment => {
+          const student = getStudent(payment.studentId);
+
+          const studentName = student
+            ? student.name
+            : payment.studentName || "Unknown Student";
+
+          const className = student
+            ? student.className || "-"
+            : "-";
+
+          const board = student
+            ? student.board || "-"
+            : "-";
+
+          const row = document.createElement("tr");
+
+          row.innerHTML = `
+            <td>${escapeHTML(payment.date || "-")}</td>
+            <td>${escapeHTML(studentName)}</td>
+            <td>${escapeHTML(className)}</td>
+            <td>${escapeHTML(board)}</td>
+            <td>${money(payment.amount)}</td>
+            <td>${escapeHTML(payment.mode || "-")}</td>
+            <td>${escapeHTML(payment.notes || "-")}</td>
+            <td>
+              <button
+                type="button"
+                class="fees-primary"
+                data-action="edit"
+                data-id="${escapeHTML(payment.id)}"
+              >Edit</button>
+
+              <button
+                type="button"
+                class="fees-danger"
+                data-action="delete"
+                data-id="${escapeHTML(payment.id)}"
+              >Delete</button>
+
+              <button
+                type="button"
+                class="fees-success"
+                data-action="whatsapp"
+                data-id="${escapeHTML(payment.id)}"
+              >WhatsApp</button>
+            </td>
+          `;
+
+          paymentRows.appendChild(row);
+        });
+      }
+
+      pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+
+      prevPage.disabled = currentPage <= 1;
+      nextPage.disabled = currentPage >= totalPages;
+    }
+
+    function resetPaymentForm() {
+      paymentForm.reset();
+      editPaymentId.value = "";
+
+      document.getElementById("paymentFormTitle").textContent =
+        "Add Fee Payment";
+
+      document.getElementById("savePaymentBtn").textContent =
+        "Save Payment";
+
+      document.getElementById("cancelEditBtn").style.display =
+        "none";
+
+      paymentDate.value = new Date().toISOString().slice(0, 10);
+    }
+
+    async function refreshData() {
+      students = await DB.getAll("students");
+      allPayments = await DB.getAll("payments");
+
+      await loadManualFeesAmounts();
+
+      populateStudents();
+      renderPayments();
+      updateStudentInfo();
+    }
+
+    async function loadFees() {
+      try {
+        await DB.init();
+
+        students = await DB.getAll("students");
+        allPayments = await DB.getAll("payments");
+
+        await loadManualFeesAmounts();
+
+        populateFilters();
+        populateStudents();
+
+        paymentDate.value = new Date().toISOString().slice(0, 10);
+
+        renderPayments();
+      } catch (error) {
+        console.error(error);
+
+        Swal.fire(
+          "Unable to load fees",
+          error.message || "Please reload the page.",
+          "error"
+        );
+      }
+    }
+
+    paymentForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const student = getStudent(studentSelect.value);
+
+      if (!student) {
+        Swal.fire("Select Student", "Please select a student first.", "warning");
+        return;
+      }
+
+      const amount = Number(paymentAmount.value);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        Swal.fire("Invalid Amount", "Enter a valid payment amount.", "warning");
+        return;
+      }
+
+      const date = paymentDate.value;
+
+      if (!date) {
+        Swal.fire("Date Required", "Please select payment date.", "warning");
+        return;
+      }
+
+      const paymentId = editPaymentId.value;
+
+      const payment = {
+        id: paymentId || "PAY" + Date.now(),
+        studentId: student.id,
+        studentName: student.name,
+        amount,
+        date,
+        mode: paymentMode.value,
+        notes: paymentNotes.value.trim(),
+        createdAt: paymentId
+          ? (allPayments.find(p => p.id === paymentId)?.createdAt || new Date().toISOString())
+          : new Date().toISOString()
+      };
+
+      try {
+        if (paymentId) {
+          await DB.put("payments", payment);
+        } else {
+          await DB.add("payments", payment);
+        }
+
+        await refreshData();
+        resetPaymentForm();
+
+        Swal.fire(
+          "Success",
+          paymentId ? "Payment updated successfully." : "Payment saved successfully.",
+          "success"
+        );
+      } catch (error) {
+        console.error(error);
+
+        Swal.fire(
+          "Error",
+          error.message || "Unable to save payment.",
+          "error"
+        );
+      }
     });
 
-    if (!warning.isConfirmed) return;
+    document.getElementById("cancelEditBtn").addEventListener("click", () => {
+      resetPaymentForm();
+    });
 
-  }
+    async function editPayment(id) {
+      const payment = allPayments.find(p => String(p.id) === String(id));
 
-  try {
+      if (!payment) return;
 
-    const updatedPayment = {
+      const student = getStudent(payment.studentId);
 
-      ...payment,
+      if (!student) {
+        Swal.fire("Student Not Found", "This payment's student record was not found.", "error");
+        return;
+      }
 
-      amount: updated.amount,
+      studentSelect.value = student.id;
+      updateStudentInfo();
 
-      date: updated.date,
+      editPaymentId.value = payment.id;
+      paymentAmount.value = payment.amount;
+      paymentDate.value = payment.date;
+      paymentMode.value = payment.mode || "Cash";
+      paymentNotes.value = payment.notes || "";
 
-      mode: updated.mode,
+      document.getElementById("paymentFormTitle").textContent =
+        "Edit Fee Payment";
 
-      notes: updated.notes,
+      document.getElementById("savePaymentBtn").textContent =
+        "Update Payment";
 
-      updatedAt: new Date().toISOString()
+      document.getElementById("cancelEditBtn").style.display =
+        "inline-block";
 
-    };
+      document.getElementById("paymentForm").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }
 
-    await DB.put("payments", updatedPayment);
+    async function deletePayment(id) {
+      const result = await Swal.fire({
+        title: "Delete Payment?",
+        text: "This payment record will be permanently deleted.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes, Delete",
+        cancelButtonText: "Cancel"
+      });
 
-    await updateStudentInfo();
-    await renderPayments();
+      if (!result.isConfirmed) return;
 
-    await offerWhatsApp(updatedPayment, true);
+      try {
+        await DB.remove("payments", id);
+        await refreshData();
 
-  } catch (error) {
+        Swal.fire("Deleted", "Payment record deleted successfully.", "success");
+      } catch (error) {
+        console.error(error);
+        Swal.fire("Error", error.message || "Unable to delete payment.", "error");
+      }
+    }
 
-    Swal.fire("Error", error.message, "error");
+    function sendWhatsAppReceipt(id) {
+      const payment = allPayments.find(p => String(p.id) === String(id));
 
-  }
+      if (!payment) return;
 
-}
+      const student = getStudent(payment.studentId);
 
-// ----------------------------------
-// DELETE PAYMENT
-// ----------------------------------
+      if (!student) {
+        Swal.fire("Student Not Found", "Unable to find this student.", "error");
+        return;
+      }
 
-async function deletePayment(paymentId) {
+      const phone = normalizePhone(student.whatsapp);
 
-  const payment = await DB.get("payments", paymentId);
+      if (!phone) {
+        Swal.fire(
+          "WhatsApp Number Missing",
+          "Please check the student's WhatsApp number in Add Student.",
+          "warning"
+        );
+        return;
+      }
 
-  if (!payment) {
+      const summary = getFeeSummary(student);
+      const studentPayments = getStudentPayments(student.id);
 
-    Swal.fire(
-      "Not Found",
-      "Payment record not found.",
-      "error"
-    );
+      const totalPaidFromRecords = studentPayments.reduce(
+        (sum, p) => sum + Number(p.amount || 0),
+        0
+      );
 
-    return;
-  }
+      const message = [
+        "Namaste Parent,",
+        "",
+        `Payment received for ${student.name}.`,
+        "",
+        `Payment Date: ${payment.date}`,
+        `Payment Amount: ${money(payment.amount)}`,
+        `Payment Mode: ${payment.mode || "-"}`,
+        "",
+        `Total Paid (payment records): ${money(totalPaidFromRecords)}`,
+        `Remaining Amount (fee summary): ${money(summary.remaining)}`,
+        "",
+        "Thank you.",
+        "SHIVAM TUTORIALS"
+      ].join("\n");
 
-  const student = students.find(
-    s => String(s.id) === String(payment.studentId)
-  );
+      const url =
+        "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
 
-  const result = await Swal.fire({
+      window.open(url, "_blank");
+    }
 
-    icon: "warning",
+    paymentRows.addEventListener("click", event => {
+      const button = event.target.closest("button[data-action]");
 
-    title: "Delete Payment?",
+      if (!button) return;
 
-    html: `
-      <p>Student:
-        <strong>
-          ${escapeHTML(student?.name || payment.studentName || "Unknown")}
-        </strong>
-      </p>
+      const id = button.dataset.id;
+      const action = button.dataset.action;
 
-      <p>Amount:
-        <strong>${money(payment.amount)}</strong>
-      </p>
+      if (action === "edit") editPayment(id);
+      if (action === "delete") deletePayment(id);
+      if (action === "whatsapp") sendWhatsAppReceipt(id);
+    });
 
-      <p>This payment entry will be permanently deleted.</p>
-    `,
+    function applyFilters() {
+      currentPage = 1;
+      populateStudents();
+      renderPayments();
+    }
 
-    showCancelButton: true,
+    filterName.addEventListener("input", applyFilters);
+    filterClass.addEventListener("change", applyFilters);
+    filterBoard.addEventListener("change", applyFilters);
 
-    confirmButtonText: "Yes, Delete",
+    studentSelect.addEventListener("change", () => {
+      updateStudentInfo();
+      currentPage = 1;
+      renderPayments();
+    });
 
-    cancelButtonText: "Cancel",
+    pageSizeSelect.addEventListener("change", () => {
+      pageSize = pageSizeSelect.value === "all"
+        ? "all"
+        : Number(pageSizeSelect.value);
 
-    confirmButtonColor: "#c62828"
+      currentPage = 1;
+      renderPayments();
+    });
 
-  });
+    prevPage.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderPayments();
+      }
+    });
 
-  if (!result.isConfirmed) return;
+    nextPage.addEventListener("click", () => {
+      currentPage++;
+      renderPayments();
+    });
 
-  try {
-
-    await DB.remove("payments", paymentId);
-
-    await updateStudentInfo();
-    await renderPayments();
-
-    Swal.fire(
-      "Deleted",
-      "Payment entry deleted successfully.",
-      "success"
-    );
-
-  } catch (error) {
-
-    Swal.fire("Error", error.message, "error");
-
-  }
-
-}
-
-// ----------------------------------
-// START
-// ----------------------------------
-
-loadFees().catch(error => {
-
-  Swal.fire(
-    "Unable to Load Fees",
-    error.message || "Please reload the page.",
-    "error"
-  );
-
-});
-
-</script>
+    loadFees();
+  </script>
 
 </body>
 </html>

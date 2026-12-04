@@ -7,11 +7,121 @@
   <title>Attendance Report | Shivam Tutorials</title>
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
+
+  <style>
+    .analysis-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .analysis-box {
+      background: #f3f5f9;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .analysis-box h3 {
+      margin: 5px 0;
+      font-size: 25px;
+    }
+
+    .analysis-box p {
+      margin: 0;
+      font-size: 13px;
+      color: #555;
+    }
+
+    .absent-count {
+      color: #dc3545;
+      font-weight: bold;
+    }
+
+    .absence-dates {
+      min-width: 220px;
+      line-height: 1.8;
+      font-size: 13px;
+    }
+
+    .date-chip {
+      display: inline-block;
+      background: #fff0f0;
+      color: #c62828;
+      padding: 3px 7px;
+      border-radius: 5px;
+      margin: 2px;
+    }
+
+    .analysis-table-wrap {
+      overflow-x: auto;
+      margin-top: 20px;
+    }
+
+    .analysis-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+    }
+
+    .analysis-table th,
+    .analysis-table td {
+      padding: 12px;
+      border: 1px solid #ddd;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .analysis-table th {
+      background: #f1f3f7;
+    }
+
+    .analysis-table tbody tr:nth-child(even) {
+      background: #fafafa;
+    }
+
+    .risk-high {
+      color: #dc3545;
+      font-weight: bold;
+    }
+
+    .risk-medium {
+      color: #d97706;
+      font-weight: bold;
+    }
+
+    .risk-low {
+      color: #198754;
+      font-weight: bold;
+    }
+
+    .analysis-note {
+      font-size: 13px;
+      color: #666;
+      margin-top: 12px;
+    }
+
+    @media(max-width:600px) {
+      .analysis-summary {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
 </head>
+
 <body>
+
 <header class="main-header">
-  <div class="brand"><div class="brand-logo">ST</div><div><h1>SHIVAM TUTORIALS</h1><p>STUDENT MANAGEMENT SYSTEM</p></div></div>
+  <div class="brand">
+    <div class="brand-logo">ST</div>
+    <div>
+      <h1>SHIVAM TUTORIALS</h1>
+      <p>STUDENT MANAGEMENT SYSTEM</p>
+    </div>
+  </div>
 </header>
+
 <nav class="main-nav">
   <a href="../index.html">Dashboard</a>
   <a href="add-student.html">Add Student</a>
@@ -23,12 +133,17 @@
 </nav>
 
 <main class="container">
+
+  <!-- EXISTING MONTHLY ATTENDANCE REPORT -->
   <section class="section-card">
+
     <h2>Monthly Attendance Report</h2>
 
     <div class="form-group">
       <label>Class</label>
-      <select id="classSelect"><option value="">Select Class</option></select>
+      <select id="classSelect">
+        <option value="">Select Class</option>
+      </select>
     </div>
 
     <div class="form-group">
@@ -44,20 +159,124 @@
         <tbody id="reportBody"></tbody>
       </table>
     </div>
+
   </section>
+
+
+  <!-- NEW ABSENT STUDENT ANALYSIS -->
+  <section class="section-card" style="margin-top:25px">
+
+    <h2>Absent Student Analysis</h2>
+
+    <p style="color:#666;font-size:14px">
+      Find students with frequent absences between selected dates.
+      Students with the highest absences appear first.
+    </p>
+
+    <div class="form-group">
+      <label>From Date</label>
+      <input type="date" id="absentFromDate">
+    </div>
+
+    <div class="form-group">
+      <label>To Date</label>
+      <input type="date" id="absentToDate">
+    </div>
+
+    <div class="form-group">
+      <label>Class</label>
+      <select id="absentClassSelect">
+        <option value="ALL">All Classes</option>
+      </select>
+    </div>
+
+    <button class="btn" id="showAbsentAnalysis">
+      Show Absent Students
+    </button>
+
+    <div id="analysisResults" style="display:none">
+
+      <div class="analysis-summary">
+
+        <div class="analysis-box">
+          <p>Absent Students</p>
+          <h3 id="totalAbsentStudents">0</h3>
+        </div>
+
+        <div class="analysis-box">
+          <p>Total Absent Days</p>
+          <h3 id="totalAbsentDays">0</h3>
+        </div>
+
+        <div class="analysis-box">
+          <p>Most Absent</p>
+          <h3 id="maximumAbsent">0</h3>
+        </div>
+
+      </div>
+
+      <div class="analysis-table-wrap">
+
+        <table class="analysis-table">
+
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Student Name</th>
+              <th>Class</th>
+              <th>Absent Days</th>
+              <th>Absence %</th>
+              <th>Absent Dates</th>
+            </tr>
+          </thead>
+
+          <tbody id="absentAnalysisBody"></tbody>
+
+        </table>
+
+      </div>
+
+      <p class="analysis-note">
+        Note: Only dates with recorded Present or Absent attendance
+        are included. Unmarked dates are not counted as absences.
+      </p>
+
+      <button class="btn" id="exportAbsentReport"
+        style="margin-top:15px">
+        Download Excel (CSV)
+      </button>
+
+    </div>
+
+    <p id="absentNoData"
+      style="display:none;text-align:center;padding:20px;color:#666">
+      No absent students found for the selected period.
+    </p>
+
+  </section>
+
 </main>
+
 
 <footer class="main-footer">
   <strong>SHIVAM TUTORIALS</strong>
   <p>Education with Excellence • Since 2019</p>
 </footer>
 
+
 <script src="../js/database.js"></script>
+
 <script>
+
+// ==================================================
+// EXISTING MONTHLY REPORT CODE - RETAINED
+// ==================================================
+
 async function initialiseReport() {
   await DB.init();
 
   const students = await DB.getAll("students");
+
   const classes = [...new Set(students.map(s => s.className))]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -151,7 +370,406 @@ async function showReport() {
 document.getElementById("showReport")
   .addEventListener("click", showReport);
 
-initialiseReport().catch(console.error);
+
+// ==================================================
+// NEW ABSENT STUDENT ANALYSIS
+// ==================================================
+
+let absentAnalysisData = [];
+
+async function initialiseAbsentAnalysis() {
+
+  await DB.init();
+
+  const students = await DB.getAll("students");
+
+  const classes = [...new Set(
+    students.map(s => s.className).filter(Boolean)
+  )].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true })
+  );
+
+  const select = document.getElementById("absentClassSelect");
+
+  classes.forEach(name => {
+
+    const option = document.createElement("option");
+
+    option.value = name;
+    option.textContent = name;
+
+    select.appendChild(option);
+
+  });
+
+  // Default date range: First day of current month to today
+
+  const now = new Date();
+
+  const today =
+    now.getFullYear() + "-" +
+    String(now.getMonth() + 1).padStart(2, "0") + "-" +
+    String(now.getDate()).padStart(2, "0");
+
+  const firstDay =
+    now.getFullYear() + "-" +
+    String(now.getMonth() + 1).padStart(2, "0") + "-01";
+
+  document.getElementById("absentFromDate").value = firstDay;
+  document.getElementById("absentToDate").value = today;
+
+}
+
+
+// Format YYYY-MM-DD into DD/MM/YYYY
+
+function formatAbsentDate(date) {
+
+  const parts = date.split("-");
+
+  if (parts.length !== 3) return date;
+
+  return parts[2] + "/" + parts[1] + "/" + parts[0];
+
+}
+
+
+// Generate absent student report
+
+async function showAbsentAnalysis() {
+
+  const fromDate =
+    document.getElementById("absentFromDate").value;
+
+  const toDate =
+    document.getElementById("absentToDate").value;
+
+  const selectedClass =
+    document.getElementById("absentClassSelect").value;
+
+  if (!fromDate || !toDate) {
+    alert("Please select both dates.");
+    return;
+  }
+
+  if (fromDate > toDate) {
+    alert("From Date cannot be greater than To Date.");
+    return;
+  }
+
+  const students = await DB.getAll("students");
+  const records = await DB.getAll("attendance");
+
+  const filteredStudents = students.filter(student => {
+
+    if (selectedClass === "ALL") return true;
+
+    return student.className === selectedClass;
+
+  });
+
+  // Filter attendance records within selected date range
+
+  const filteredRecords = records.filter(record => {
+
+    return record.date &&
+      record.date >= fromDate &&
+      record.date <= toDate &&
+      (record.status === "Present" ||
+       record.status === "Absent");
+
+  });
+
+  absentAnalysisData = [];
+
+  filteredStudents.forEach(student => {
+
+    // Use unique attendance dates to avoid duplicate counting
+
+    const studentRecords = filteredRecords.filter(record =>
+      record.studentId === student.id
+    );
+
+    const presentDates = new Set(
+      studentRecords
+        .filter(record => record.status === "Present")
+        .map(record => record.date)
+    );
+
+    const absentDates = new Set(
+      studentRecords
+        .filter(record => record.status === "Absent")
+        .map(record => record.date)
+    );
+
+    // If a date has both statuses due to duplicate records,
+    // treat the latest database entry as authoritative.
+    // Build the final status per date instead.
+
+    const statusByDate = new Map();
+
+    studentRecords.forEach(record => {
+      statusByDate.set(record.date, record.status);
+    });
+
+    const finalAbsentDates = [];
+
+    let presentCount = 0;
+
+    statusByDate.forEach((status, date) => {
+
+      if (status === "Absent") {
+        finalAbsentDates.push(date);
+      } else if (status === "Present") {
+        presentCount++;
+      }
+
+    });
+
+    finalAbsentDates.sort();
+
+    const absentCount = finalAbsentDates.length;
+    const totalMarked = absentCount + presentCount;
+
+    if (absentCount > 0) {
+
+      const percentage = totalMarked > 0
+        ? (absentCount / totalMarked) * 100
+        : 0;
+
+      absentAnalysisData.push({
+
+        id: student.id,
+        name: student.name || "Unnamed Student",
+        className: student.className || "-",
+        absentCount: absentCount,
+        presentCount: presentCount,
+        percentage: percentage,
+        dates: finalAbsentDates
+
+      });
+
+    }
+
+  });
+
+
+  // Most absent students first.
+  // Alphabetical order breaks ties.
+
+  absentAnalysisData.sort((a, b) => {
+
+    if (b.absentCount !== a.absentCount) {
+      return b.absentCount - a.absentCount;
+    }
+
+    return a.name.localeCompare(b.name);
+
+  });
+
+
+  // Update summary cards
+
+  const totalStudents = absentAnalysisData.length;
+
+  const totalDays = absentAnalysisData.reduce(
+    (sum, student) => sum + student.absentCount, 0
+  );
+
+  const maximum = totalStudents
+    ? absentAnalysisData[0].absentCount
+    : 0;
+
+  document.getElementById("totalAbsentStudents").textContent =
+    totalStudents;
+
+  document.getElementById("totalAbsentDays").textContent =
+    totalDays;
+
+  document.getElementById("maximumAbsent").textContent =
+    maximum;
+
+
+  const tbody =
+    document.getElementById("absentAnalysisBody");
+
+  tbody.innerHTML = "";
+
+
+  // Display results
+
+  absentAnalysisData.forEach((student, index) => {
+
+    const row = document.createElement("tr");
+
+    const rank = document.createElement("td");
+    rank.textContent = index + 1;
+    row.appendChild(rank);
+
+
+    const name = document.createElement("td");
+    name.textContent = student.name;
+    row.appendChild(name);
+
+
+    const classCell = document.createElement("td");
+    classCell.textContent = student.className;
+    row.appendChild(classCell);
+
+
+    const count = document.createElement("td");
+    count.className = "absent-count";
+    count.textContent = student.absentCount + " days";
+    row.appendChild(count);
+
+
+    const percentage = document.createElement("td");
+
+    percentage.textContent =
+      student.percentage.toFixed(1) + "%";
+
+    if (student.percentage >= 30) {
+      percentage.className = "risk-high";
+    } else if (student.percentage >= 15) {
+      percentage.className = "risk-medium";
+    } else {
+      percentage.className = "risk-low";
+    }
+
+    row.appendChild(percentage);
+
+
+    const dates = document.createElement("td");
+    dates.className = "absence-dates";
+
+    student.dates.forEach(date => {
+
+      const chip = document.createElement("span");
+
+      chip.className = "date-chip";
+      chip.textContent = formatAbsentDate(date);
+
+      dates.appendChild(chip);
+
+    });
+
+    row.appendChild(dates);
+
+    tbody.appendChild(row);
+
+  });
+
+
+  document.getElementById("analysisResults").style.display =
+    totalStudents ? "block" : "none";
+
+  document.getElementById("absentNoData").style.display =
+    totalStudents ? "none" : "block";
+
+}
+
+
+// ==================================================
+// EXPORT CSV REPORT
+// ==================================================
+
+function exportAbsentReport() {
+
+  if (!absentAnalysisData.length) {
+    alert("No data available to export.");
+    return;
+  }
+
+  const rows = [
+
+    [
+      "Rank",
+      "Student Name",
+      "Class",
+      "Absent Days",
+      "Present Days",
+      "Absence Percentage",
+      "Absent Dates"
+    ]
+
+  ];
+
+  absentAnalysisData.forEach((student, index) => {
+
+    rows.push([
+
+      index + 1,
+      student.name,
+      student.className,
+      student.absentCount,
+      student.presentCount,
+      student.percentage.toFixed(1) + "%",
+      student.dates.map(formatAbsentDate).join(", ")
+
+    ]);
+
+  });
+
+
+  // CSV escaping
+
+  const csv = rows.map(row =>
+
+    row.map(value => {
+
+      const safe = String(value ?? "").replace(/"/g, '""');
+
+      return '"' + safe + '"';
+
+    }).join(",")
+
+  ).join("\r\n");
+
+
+  const blob = new Blob(
+    ["\uFEFF" + csv],
+    { type: "text/csv;charset=utf-8;" }
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "Shivam_Tutorials_Absent_Report.csv";
+
+  document.body.appendChild(link);
+
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(url);
+
+}
+
+
+// ==================================================
+// EVENT LISTENERS
+// ==================================================
+
+document.getElementById("showAbsentAnalysis")
+  .addEventListener("click", showAbsentAnalysis);
+
+document.getElementById("exportAbsentReport")
+  .addEventListener("click", exportAbsentReport);
+
+
+// INITIALISE BOTH REPORTS
+
+initialiseReport().catch(error => {
+  console.error("Monthly report error:", error);
+});
+
+initialiseAbsentAnalysis().catch(error => {
+  console.error("Absent analysis error:", error);
+});
+
 </script>
+
 </body>
 </html>

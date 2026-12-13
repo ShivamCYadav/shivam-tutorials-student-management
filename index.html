@@ -5,481 +5,554 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#b71c1c">
+
     <title>Shivam Tutorials | Student Management</title>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/responsive.css">
 
     <style>
-        .board-stat-link {
-            display: block;
-            color: inherit;
-            text-decoration: none;
-            transition: transform .15s ease, box-shadow .15s ease;
-        }
 
-        .board-stat-link:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 5px 16px rgba(0,0,0,.12);
-        }
+        /* WELCOME SECTION */
 
-        .board-stat-link:focus {
-            outline: 2px solid #b71c1c;
-            outline-offset: 3px;
-        }
-
-        .board-stat-link small {
-            display: block;
-            margin-top: 6px;
-            color: #666;
-        }
-
-        .class-statistics {
-            margin-top: 15px;
-            padding-top: 12px;
-            border-top: 1px solid #e5e5e5;
-        }
-
-        .class-statistics-title {
-            font-size: 13px;
-            font-weight: 700;
-            color: #555;
-            margin-bottom: 9px;
-        }
-
-        .class-stat-row {
+        .welcome-section {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
-            padding: 6px 0;
-            font-size: 13px;
-            border-bottom: 1px solid #f0f0f0;
+            flex-wrap: wrap;
+            gap: 15px;
         }
 
-        .class-stat-row:last-child {
-            border-bottom: none;
+        /* BOARD COMMUNITY */
+
+        .community-section {
+            margin-top: 20px;
         }
 
-        .class-stat-name {
-            color: #555;
+        .community-heading {
+            margin-bottom: 18px;
         }
 
-        .class-stat-count {
-            font-weight: 700;
-            color: #b71c1c;
-            background: #fff0f0;
-            padding: 3px 10px;
+        .community-heading h3 {
+            margin-bottom: 6px;
+            font-size: 21px;
+        }
+
+        .community-heading p {
+            color: #777;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .board-community-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 18px;
+        }
+
+        .board-community-card {
+            background: #fff;
+            border: 1px solid #eee;
             border-radius: 12px;
-            min-width: 30px;
-            text-align: center;
+            padding: 18px;
+            transition: transform .2s, box-shadow .2s;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            min-width: 0;
+        }
+
+        .board-community-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 20px rgba(0,0,0,.09);
+        }
+
+        .board-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .board-icon {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            font-size: 23px;
+        }
+
+        .ssc-icon {
+            background: #e8f0ff;
+        }
+
+        .cbse-icon {
+            background: #e5f7eb;
+        }
+
+        .icse-icon {
+            background: #fff1df;
+        }
+
+        .board-percentage {
+            font-size: 12px;
+            font-weight: 700;
+            color: #777;
+        }
+
+        .board-name {
+            margin-top: 14px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .board-count {
+            font-size: 30px;
+            font-weight: 800;
+            margin-top: 5px;
+            color: #333;
+        }
+
+        .board-count-label {
+            color: #888;
+            font-size: 12px;
+        }
+
+        .board-progress {
+            height: 8px;
+            background: #eee;
+            border-radius: 20px;
+            margin: 14px 0;
+            overflow: hidden;
+        }
+
+        .board-progress-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 20px;
+            transition: width .8s ease;
+        }
+
+        .ssc-progress {
+            background: #2878df;
+        }
+
+        .cbse-progress {
+            background: #20a45a;
+        }
+
+        .icse-progress {
+            background: #ed9a32;
+        }
+
+        .board-class-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #555;
+            margin: 12px 0 8px;
+        }
+
+        .board-class-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .board-class-chip {
+            background: #f5f5f5;
+            color: #555;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+
+        .board-view-link {
+            display: block;
+            color: #b71c1c;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 14px;
+        }
+
+        .community-total {
+            background: linear-gradient(135deg, #8e1717, #c62828);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .community-total h2 {
+            font-size: 28px;
+            margin: 4px 0;
+            color: white;
+        }
+
+        .community-total p {
+            font-size: 13px;
+            color: #ffe0e0;
+            margin: 0;
+        }
+
+        .community-total-label {
+            font-size: 12px;
+            color: #ffe0e0;
+        }
+
+        .community-total-icon {
+            font-size: 38px;
         }
 
         .no-class-students {
-            font-size: 13px;
-            color: #888;
-            padding: 5px 0;
-        }
-
-        /* Fees Reminder */
-
-        .fees-filter-grid {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr;
-            gap: 12px;
-            margin: 15px 0;
-        }
-
-        .fees-filter-grid input,
-        .fees-filter-grid select,
-        .fees-editor input {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #ddd;
-            border-radius: 7px;
-            font-size: 14px;
-            background: white;
-            box-sizing: border-box;
-        }
-
-        .fees-student-list {
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-            margin-top: 12px;
-        }
-
-        .fees-student-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px;
-            border: 1px solid #eee;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        .fees-student-info {
-            min-width: 0;
-            flex: 1;
-        }
-
-        .fees-student-name {
-            color: #b71c1c;
-            font-weight: 700;
-            text-decoration: none;
-            cursor: pointer;
-            overflow-wrap: anywhere;
-        }
-
-        .fees-student-name:hover {
-            text-decoration: underline;
-        }
-
-        .fees-student-meta {
-            display: block;
-            color: #777;
             font-size: 12px;
-            margin-top: 4px;
+            color: #999;
         }
 
-        .fees-student-amounts {
-            font-size: 12px;
-            color: #555;
-            margin-top: 5px;
-        }
+        /* RESPONSIVE */
 
-        .fees-edit-btn {
-            border: none;
-            background: #fff0f0;
-            color: #b71c1c;
-            padding: 8px 12px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-            white-space: nowrap;
-        }
+        @media(max-width: 750px) {
 
-        .fees-editor {
-            display: none;
-            margin-top: 18px;
-            padding: 15px;
-            border: 1px solid #e5e5e5;
-            border-radius: 9px;
-            background: #fafafa;
-        }
-
-        .fees-editor h4 {
-            margin: 0 0 5px;
-        }
-
-        .fees-editor-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin: 15px 0;
-        }
-
-        .fees-editor label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        .fees-editor-actions {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .fees-save-btn {
-            border: none;
-            background: #b71c1c;
-            color: white;
-            padding: 10px 18px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-weight: 600;
-        }
-
-        .fees-cancel-btn {
-            border: 1px solid #ccc;
-            background: white;
-            padding: 10px 18px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .fees-empty {
-            text-align: center;
-            color: #888;
-            padding: 20px 10px;
-            font-size: 14px;
-        }
-
-        .fees-status {
-            font-size: 13px;
-            margin-top: 10px;
-        }
-
-        @media(max-width: 650px) {
-            .fees-filter-grid {
+            .board-community-grid {
                 grid-template-columns: 1fr 1fr;
             }
 
-            .fees-filter-grid input {
-                grid-column: 1 / -1;
-            }
+        }
 
-            .fees-editor-grid {
+        @media(max-width: 480px) {
+
+            .board-community-grid {
                 grid-template-columns: 1fr;
             }
 
-            .fees-student-row {
-                align-items: flex-start;
+            .community-total {
+                padding: 16px;
             }
+
+            .community-total h2 {
+                font-size: 24px;
+            }
+
         }
+
     </style>
 </head>
 
 <body>
 
+    <!-- HEADER -->
+
     <header class="main-header">
+
         <div class="brand">
+
             <div class="brand-logo">ST</div>
+
             <div>
                 <h1>SHIVAM TUTORIALS</h1>
                 <p>STUDENT MANAGEMENT SYSTEM</p>
             </div>
+
         </div>
+
     </header>
 
+
+    <!-- NAVIGATION -->
+
     <nav class="main-nav">
+
         <a class="active" href="index.html">Dashboard</a>
+
         <a href="pages/add-student.html">Add Student</a>
+
         <a href="pages/view-students.html">Students</a>
+
         <a href="pages/attendance.html">Attendance</a>
+
         <a href="pages/attendance-report.html">Attendance Report</a>
+
         <a href="pages/homework.html">Homework</a>
+
         <a href="pages/fees.html">Fees</a>
+
         <a href="pages/reports.html">Excel & Reports</a>
+
         <a href="pages/settings.html">⚙️ Settings</a>
+
     </nav>
+
 
     <main class="container">
 
+
+        <!-- WELCOME -->
+
         <section class="welcome-section">
+
             <div>
+
                 <p class="eyebrow">WELCOME BACK</p>
+
                 <h2>Student Management Dashboard</h2>
-                <p>Manage students, attendance and fees in one place.</p>
+
+                <p>
+                    Manage students, attendance and academic records
+                    in one place.
+                </p>
+
             </div>
 
             <div class="today-date" id="todayDate"></div>
+
         </section>
 
-        <!-- Overall Statistics -->
+
+        <!-- OVERALL STATISTICS -->
 
         <section class="dashboard-grid">
 
             <div class="stat-card">
+
                 <span class="stat-icon">👨‍🎓</span>
+
                 <p>Total Students</p>
+
                 <h2 id="totalStudents">0</h2>
+
             </div>
 
+
             <div class="stat-card">
+
                 <span class="stat-icon">🟢</span>
+
                 <p>Active Students</p>
+
                 <h2 id="activeStudents">0</h2>
-            </div>
-
-            <div class="stat-card">
-                <span class="stat-icon">💰</span>
-                <p>Total Fees Collected</p>
-                <h2 id="totalCollected">₹0</h2>
-            </div>
-
-            <div class="stat-card">
-                <span class="stat-icon">⏳</span>
-                <p>Pending Fees</p>
-                <h2 id="pendingFees">₹0</h2>
-            </div>
-
-        </section>
-
-        <!-- Board-wise Statistics -->
-
-        <section class="section-card">
-
-            <h3>Board-wise Student Statistics</h3>
-
-            <p class="muted">
-                View student strength by board and standard.
-            </p>
-
-            <div class="dashboard-grid">
-
-                <a class="stat-card board-stat-link"
-                   href="pages/view-students.html?board=SSC">
-
-                    <span class="stat-icon">📘</span>
-                    <p>SSC Students</p>
-                    <h2 id="sscStudents">0</h2>
-
-                    <div class="class-statistics">
-                        <div class="class-statistics-title">
-                            Standard-wise Count
-                        </div>
-                        <div id="sscClassStats">
-                            <div class="no-class-students">Loading...</div>
-                        </div>
-                    </div>
-
-                    <small>View SSC students →</small>
-                </a>
-
-                <a class="stat-card board-stat-link"
-                   href="pages/view-students.html?board=CBSE">
-
-                    <span class="stat-icon">📗</span>
-                    <p>CBSE Students</p>
-                    <h2 id="cbseStudents">0</h2>
-
-                    <div class="class-statistics">
-                        <div class="class-statistics-title">
-                            Standard-wise Count
-                        </div>
-                        <div id="cbseClassStats">
-                            <div class="no-class-students">Loading...</div>
-                        </div>
-                    </div>
-
-                    <small>View CBSE students →</small>
-                </a>
-
-                <a class="stat-card board-stat-link"
-                   href="pages/view-students.html?board=ICSE">
-
-                    <span class="stat-icon">📙</span>
-                    <p>ICSE Students</p>
-                    <h2 id="icseStudents">0</h2>
-
-                    <div class="class-statistics">
-                        <div class="class-statistics-title">
-                            Standard-wise Count
-                        </div>
-                        <div id="icseClassStats">
-                            <div class="no-class-students">Loading...</div>
-                        </div>
-                    </div>
-
-                    <small>View ICSE students →</small>
-                </a>
 
             </div>
 
         </section>
 
-        <!-- FEES REMINDER SECTION -->
 
-        <section class="section-card" id="feesReminderSection">
+        <!-- OUR LEARNING COMMUNITY -->
 
-            <h3>💬 Fees Reminder</h3>
+        <section class="section-card community-section">
 
-            <p class="muted">
-                Search students, update paid and remaining fees,
-                and send reminders through WhatsApp.
-            </p>
+            <div class="community-heading">
 
-            <div class="fees-filter-grid">
+                <p class="eyebrow">EDUCATION WITH EXCELLENCE</p>
 
-                <input
-                    type="search"
-                    id="feesSearch"
-                    placeholder="Search student name..."
-                >
+                <h3>Our Learning Community 🎓</h3>
 
-                <select id="feesClassFilter">
-                    <option value="">All Standards</option>
-                </select>
-
-                <select id="feesBoardFilter">
-                    <option value="">All Boards</option>
-                    <option value="SSC">SSC</option>
-                    <option value="CBSE">CBSE</option>
-                    <option value="ICSE">ICSE</option>
-                </select>
-
-            </div>
-
-            <div id="feesStudentList" class="fees-student-list">
-                <div class="fees-empty">Loading students...</div>
-            </div>
-
-            <!-- Manual Amount Editor -->
-
-            <div class="fees-editor" id="feesEditor">
-
-                <h4 id="feesEditorStudentName">Student Name</h4>
-
-                <p class="muted">
-                    Enter the amounts manually.
+                <p>
+                    Every student is an important part of our growing
+                    learning family. Explore our student community
+                    across different education boards.
                 </p>
 
-                <div class="fees-editor-grid">
+            </div>
 
-                    <div>
-                        <label for="feesPaidInput">Paid Amount (₹)</label>
-                        <input
-                            type="number"
-                            id="feesPaidInput"
-                            min="0"
-                            step="1"
-                            placeholder="Enter paid amount"
-                        >
-                    </div>
 
-                    <div>
-                        <label for="feesRemainingInput">Remaining Amount (₹)</label>
-                        <input
-                            type="number"
-                            id="feesRemainingInput"
-                            min="0"
-                            step="1"
-                            placeholder="Enter remaining amount"
-                        >
-                    </div>
+            <!-- COMMUNITY TOTAL -->
+
+            <div class="community-total">
+
+                <div>
+
+                    <span class="community-total-label">
+                        OUR TOTAL LEARNING COMMUNITY
+                    </span>
+
+                    <h2 id="communityTotal">0 Students</h2>
+
+                    <p>
+                        Growing together • Learning together
+                    </p>
 
                 </div>
 
-                <div class="fees-editor-actions">
-
-                    <button
-                        type="button"
-                        class="fees-save-btn"
-                        id="feesSaveBtn">
-                        Save Amounts
-                    </button>
-
-                    <button
-                        type="button"
-                        class="fees-cancel-btn"
-                        id="feesCancelBtn">
-                        Cancel
-                    </button>
-
+                <div class="community-total-icon">
+                    🏫
                 </div>
 
-                <p class="fees-status" id="feesEditorStatus"></p>
+            </div>
+
+
+            <!-- BOARD CARDS -->
+
+            <div class="board-community-grid">
+
+
+                <!-- SSC -->
+
+                <a class="board-community-card"
+                   href="pages/view-students.html?board=SSC">
+
+                    <div class="board-top">
+
+                        <div class="board-icon ssc-icon">
+                            📘
+                        </div>
+
+                        <span class="board-percentage"
+                              id="sscPercentage">0%</span>
+
+                    </div>
+
+                    <div class="board-name">SSC Board</div>
+
+                    <div class="board-count"
+                         id="sscStudents">0</div>
+
+                    <div class="board-count-label">
+                        Students enrolled
+                    </div>
+
+                    <div class="board-progress">
+
+                        <div class="board-progress-fill ssc-progress"
+                             id="sscProgress"></div>
+
+                    </div>
+
+                    <div class="board-class-title">
+                        STANDARD-WISE STUDENTS
+                    </div>
+
+                    <div class="board-class-list"
+                         id="sscClassStats">
+
+                        <span class="no-class-students">
+                            Loading...
+                        </span>
+
+                    </div>
+
+                    <span class="board-view-link">
+                        Explore SSC Students →
+                    </span>
+
+                </a>
+
+
+                <!-- CBSE -->
+
+                <a class="board-community-card"
+                   href="pages/view-students.html?board=CBSE">
+
+                    <div class="board-top">
+
+                        <div class="board-icon cbse-icon">
+                            📗
+                        </div>
+
+                        <span class="board-percentage"
+                              id="cbsePercentage">0%</span>
+
+                    </div>
+
+                    <div class="board-name">CBSE Board</div>
+
+                    <div class="board-count"
+                         id="cbseStudents">0</div>
+
+                    <div class="board-count-label">
+                        Students enrolled
+                    </div>
+
+                    <div class="board-progress">
+
+                        <div class="board-progress-fill cbse-progress"
+                             id="cbseProgress"></div>
+
+                    </div>
+
+                    <div class="board-class-title">
+                        STANDARD-WISE STUDENTS
+                    </div>
+
+                    <div class="board-class-list"
+                         id="cbseClassStats">
+
+                        <span class="no-class-students">
+                            Loading...
+                        </span>
+
+                    </div>
+
+                    <span class="board-view-link">
+                        Explore CBSE Students →
+                    </span>
+
+                </a>
+
+
+                <!-- ICSE -->
+
+                <a class="board-community-card"
+                   href="pages/view-students.html?board=ICSE">
+
+                    <div class="board-top">
+
+                        <div class="board-icon icse-icon">
+                            📙
+                        </div>
+
+                        <span class="board-percentage"
+                              id="icsePercentage">0%</span>
+
+                    </div>
+
+                    <div class="board-name">ICSE Board</div>
+
+                    <div class="board-count"
+                         id="icseStudents">0</div>
+
+                    <div class="board-count-label">
+                        Students enrolled
+                    </div>
+
+                    <div class="board-progress">
+
+                        <div class="board-progress-fill icse-progress"
+                             id="icseProgress"></div>
+
+                    </div>
+
+                    <div class="board-class-title">
+                        STANDARD-WISE STUDENTS
+                    </div>
+
+                    <div class="board-class-list"
+                         id="icseClassStats">
+
+                        <span class="no-class-students">
+                            Loading...
+                        </span>
+
+                    </div>
+
+                    <span class="board-view-link">
+                        Explore ICSE Students →
+                    </span>
+
+                </a>
 
             </div>
 
         </section>
 
-        <!-- Quick Actions -->
+
+        <!-- QUICK ACTIONS -->
 
         <section class="section-card">
 
@@ -487,60 +560,107 @@
 
             <div class="quick-actions">
 
-                <a class="action-card" href="pages/add-student.html">
+
+                <a class="action-card"
+                   href="pages/add-student.html">
+
                     <span>➕</span>
+
                     <strong>Add Student</strong>
+
                     <small>Register a new student</small>
+
                 </a>
 
-                <a class="action-card" href="pages/view-students.html">
+
+                <a class="action-card"
+                   href="pages/view-students.html">
+
                     <span>👥</span>
+
                     <strong>View Students</strong>
+
                     <small>Search student records</small>
+
                 </a>
 
-                <a class="action-card" href="pages/attendance.html">
+
+                <a class="action-card"
+                   href="pages/attendance.html">
+
                     <span>📅</span>
+
                     <strong>Mark Attendance</strong>
+
                     <small>Daily class attendance</small>
+
                 </a>
 
-                <a class="action-card" href="pages/fees.html">
+
+                <a class="action-card"
+                   href="pages/fees.html">
+
                     <span>💳</span>
+
                     <strong>Manage Fees</strong>
+
                     <small>Record fee instalments</small>
+
                 </a>
 
-                <a href="pages/homework.html" class="action-card">
+
+                <a href="pages/homework.html"
+                   class="action-card">
+
+                    <span>📚</span>
+
                     <strong>Homework</strong>
+
                     <small>Track student homework</small>
+
                 </a>
 
-                <a class="action-card" href="pages/reports.html">
+
+                <a class="action-card"
+                   href="pages/reports.html">
+
                     <span>📊</span>
+
                     <strong>Excel Backup</strong>
+
                     <small>Export and restore records</small>
+
                 </a>
 
-                <a class="action-card" href="pages/settings.html">
+
+                <a class="action-card"
+                   href="pages/settings.html">
+
                     <span>⚙️</span>
+
                     <strong>Settings</strong>
+
                     <small>Database management</small>
+
                 </a>
 
             </div>
 
         </section>
 
-        <!-- System Information -->
+
+        <!-- SYSTEM INFORMATION -->
 
         <section class="section-card">
 
             <h3>System Information</h3>
 
             <p class="muted">
+
                 Your records are stored locally in this browser.
-                Export your Excel backup regularly to protect your data.
+                Export your Excel backup regularly to protect
+                your data.
+
             </p>
 
             <p id="databaseStatus" class="status-text">
@@ -549,55 +669,88 @@
 
         </section>
 
+
     </main>
 
+
+    <!-- FOOTER -->
+
     <footer class="main-footer">
+
         <strong>SHIVAM TUTORIALS</strong>
+
         <p>Education with Excellence • Since 2019</p>
+
     </footer>
+
+
+    <!-- DATABASE -->
 
     <script src="js/database.js"></script>
 
+
     <script>
 
-        // Today's Date
+
+        // TODAY'S DATE
 
         document.getElementById("todayDate").textContent =
+
             new Date().toLocaleDateString("en-IN", {
+
                 weekday: "long",
+
                 day: "numeric",
+
                 month: "long",
+
                 year: "numeric"
+
             });
 
 
-        // Standard Sorting
+
+        // STANDARD SORTING
 
         function getClassOrder(className) {
 
-            const value = String(className).trim().toLowerCase();
+            const value = String(className)
+                .trim()
+                .toLowerCase();
+
             const match = value.match(/^(\d+)/);
 
             if (match) return Number(match[1]);
 
             if (value.includes("nursery")) return -3;
+
             if (value.includes("jr")) return -2;
+
             if (value.includes("sr")) return -1;
+
             if (value.includes("diploma")) return 13;
+
             if (value.includes("degree")) return 14;
 
             return 100;
+
         }
 
 
-        // Standard-wise Statistics
+
+        // DISPLAY STANDARD-WISE COUNTS
 
         function displayClassStats(students, board, elementId) {
 
-            const container = document.getElementById(elementId);
+            const container =
+                document.getElementById(elementId);
 
             const boardStudents = students.filter(student =>
-                String(student.board || "").trim().toUpperCase() === board
+
+                String(student.board || "")
+                    .trim()
+                    .toUpperCase() === board
+
             );
 
             const classCounts = {};
@@ -613,9 +766,12 @@
 
             });
 
+
             const sortedClasses = Object.entries(classCounts).sort(
                 (a, b) => {
+
                     const orderA = getClassOrder(a[0]);
+
                     const orderB = getClassOrder(b[0]);
 
                     if (orderA !== orderB) {
@@ -623,393 +779,132 @@
                     }
 
                     return a[0].localeCompare(b[0]);
+
                 }
             );
 
+
             container.replaceChildren();
+
 
             if (sortedClasses.length === 0) {
 
-                const message = document.createElement("div");
+                const message = document.createElement("span");
+
                 message.className = "no-class-students";
-                message.textContent = "No students found.";
+
+                message.textContent = "No students yet";
 
                 container.appendChild(message);
+
                 return;
+
             }
+
 
             sortedClasses.forEach(([className, count]) => {
 
-                const row = document.createElement("div");
-                row.className = "class-stat-row";
+                const chip = document.createElement("span");
 
-                const name = document.createElement("span");
-                name.className = "class-stat-name";
-                name.textContent = className;
+                chip.className = "board-class-chip";
 
-                const total = document.createElement("span");
-                total.className = "class-stat-count";
-                total.textContent = count;
+                chip.textContent =
+                    className + " (" + count + ")";
 
-                row.appendChild(name);
-                row.appendChild(total);
-
-                container.appendChild(row);
+                container.appendChild(chip);
 
             });
 
         }
 
 
-        // Fees Reminder Configuration
 
-        const FEES_REMINDER_KEY = "dashboardFeesReminder";
+        // UPDATE BOARD COMMUNITY
 
-        let allStudents = [];
-        let feesAmounts = {};
-        let selectedFeesStudentId = null;
+        function updateBoardStatistics(students) {
 
+            const total = students.length;
 
-        function formatRupees(amount) {
+            const boards = {
 
-            return "₹" + Number(amount || 0).toLocaleString("en-IN");
-        }
+                SSC: {
+                    count: 0,
+                    countId: "sscStudents",
+                    percentageId: "sscPercentage",
+                    progressId: "sscProgress",
+                    statsId: "sscClassStats"
+                },
 
+                CBSE: {
+                    count: 0,
+                    countId: "cbseStudents",
+                    percentageId: "cbsePercentage",
+                    progressId: "cbseProgress",
+                    statsId: "cbseClassStats"
+                },
 
-        // Load saved manual amounts from Settings store
-
-        async function loadFeesAmounts() {
-
-            const record = await DB.get(
-                "settings",
-                FEES_REMINDER_KEY
-            );
-
-            feesAmounts = record && record.value &&
-                          typeof record.value === "object"
-                ? record.value
-                : {};
-
-        }
-
-
-        // Populate Standard Filter
-
-        function populateClassFilter(students) {
-
-            const select = document.getElementById("feesClassFilter");
-
-            const previousValue = select.value;
-
-            const classes = [
-                ...new Set(
-                    students.map(s =>
-                        String(s.className || "").trim()
-                    ).filter(Boolean)
-                )
-            ];
-
-            classes.sort((a, b) => {
-                const order = getClassOrder(a) - getClassOrder(b);
-                return order || a.localeCompare(b);
-            });
-
-            select.replaceChildren();
-
-            const defaultOption = document.createElement("option");
-            defaultOption.value = "";
-            defaultOption.textContent = "All Standards";
-            select.appendChild(defaultOption);
-
-            classes.forEach(className => {
-
-                const option = document.createElement("option");
-                option.value = className;
-                option.textContent = className;
-
-                select.appendChild(option);
-
-            });
-
-            if (classes.includes(previousValue)) {
-                select.value = previousValue;
-            }
-
-        }
-
-
-        // Render Filtered Students
-
-        function renderFeesStudents() {
-
-            const container = document.getElementById("feesStudentList");
-
-            const search = document.getElementById("feesSearch")
-                .value.trim().toLowerCase();
-
-            const selectedClass =
-                document.getElementById("feesClassFilter").value;
-
-            const selectedBoard =
-                document.getElementById("feesBoardFilter").value;
-
-            const filtered = allStudents.filter(student => {
-
-                const name = String(student.name || "").toLowerCase();
-
-                const matchesName = name.includes(search);
-
-                const matchesClass = !selectedClass ||
-                    String(student.className || "").trim() === selectedClass;
-
-                const matchesBoard = !selectedBoard ||
-                    String(student.board || "").trim().toUpperCase() === selectedBoard;
-
-                return matchesName && matchesClass && matchesBoard;
-
-            });
-
-            container.replaceChildren();
-
-            if (filtered.length === 0) {
-
-                const empty = document.createElement("div");
-                empty.className = "fees-empty";
-                empty.textContent = "No students found.";
-
-                container.appendChild(empty);
-                return;
-            }
-
-            filtered.forEach(student => {
-
-                const row = document.createElement("div");
-                row.className = "fees-student-row";
-
-                const info = document.createElement("div");
-                info.className = "fees-student-info";
-
-                const name = document.createElement("a");
-                name.className = "fees-student-name";
-
-                const phone = String(student.whatsapp || "")
-                    .replace(/\D/g, "");
-
-                const whatsappNumber = phone.length === 10
-                    ? "91" + phone
-                    : phone;
-
-                const amounts = feesAmounts[String(student.id)];
-
-                const paid = amounts ? amounts.paid : 0;
-                const remaining = amounts ? amounts.remaining : 0;
-
-                if (whatsappNumber.length >= 10 &&
-                    whatsappNumber.length <= 15) {
-
-                    name.href =
-                        "https://wa.me/" + whatsappNumber +
-                        "?text=" + encodeURIComponent(
-                            "Namaste Parent,\n\n" +
-                            "Fees Reminder from SHIVAM TUTORIALS.\n\n" +
-                            "Student: " + (student.name || "") + "\n" +
-                            "Paid Fees: " + formatRupees(paid) + "\n" +
-                            "Remaining Fees: " + formatRupees(remaining) +
-                            "\n\nKindly pay the remaining fees.\n\n" +
-                            "Thank you.\nSHIVAM TUTORIALS"
-                        );
-
-                    name.target = "_blank";
-                    name.rel = "noopener noreferrer";
-
-                } else {
-
-                    name.textContent =
-                        (student.name || "Unnamed Student") +
-                        " (WhatsApp unavailable)";
-
+                ICSE: {
+                    count: 0,
+                    countId: "icseStudents",
+                    percentageId: "icsePercentage",
+                    progressId: "icseProgress",
+                    statsId: "icseClassStats"
                 }
 
-                if (whatsappNumber.length >= 10 &&
-                    whatsappNumber.length <= 15) {
-
-                    name.textContent =
-                        student.name || "Unnamed Student";
-
-                }
-
-                const meta = document.createElement("span");
-                meta.className = "fees-student-meta";
-
-                meta.textContent =
-                    (student.className || "Standard not specified") +
-                    " • " +
-                    (student.board || "Board not specified");
-
-                const amountInfo = document.createElement("div");
-                amountInfo.className = "fees-student-amounts";
-
-                amountInfo.textContent =
-                    "Paid: " + formatRupees(paid) +
-                    " | Remaining: " + formatRupees(remaining);
-
-                info.appendChild(name);
-                info.appendChild(meta);
-                info.appendChild(amountInfo);
-
-                const editButton = document.createElement("button");
-                editButton.type = "button";
-                editButton.className = "fees-edit-btn";
-                editButton.textContent = "✏️ Edit";
-
-                editButton.addEventListener("click", () => {
-                    openFeesEditor(student);
-                });
-
-                row.appendChild(info);
-                row.appendChild(editButton);
-
-                container.appendChild(row);
-
-            });
-
-        }
-
-
-        // Open Manual Amount Editor
-
-        function openFeesEditor(student) {
-
-            selectedFeesStudentId = String(student.id);
-
-            const amounts = feesAmounts[selectedFeesStudentId] || {
-                paid: "",
-                remaining: ""
             };
 
-            document.getElementById("feesEditorStudentName").textContent =
-                student.name || "Student";
 
-            document.getElementById("feesPaidInput").value =
-                amounts.paid ?? "";
+            students.forEach(student => {
 
-            document.getElementById("feesRemainingInput").value =
-                amounts.remaining ?? "";
+                const board = String(student.board || "")
+                    .trim()
+                    .toUpperCase();
 
-            document.getElementById("feesEditorStatus").textContent = "";
+                if (boards[board]) {
+                    boards[board].count++;
+                }
 
-            document.getElementById("feesEditor").style.display = "block";
+            });
 
-            document.getElementById("feesEditor").scrollIntoView({
-                behavior: "smooth",
-                block: "center"
+
+            document.getElementById("communityTotal")
+                .textContent = total + " Students";
+
+
+            Object.entries(boards).forEach(([board, data]) => {
+
+                const percentage = total > 0
+
+                    ? (data.count / total) * 100
+
+                    : 0;
+
+
+                document.getElementById(data.countId)
+                    .textContent = data.count;
+
+
+                document.getElementById(data.percentageId)
+                    .textContent = percentage.toFixed(1) + "%";
+
+
+                document.getElementById(data.progressId)
+                    .style.width = percentage + "%";
+
+
+                displayClassStats(
+                    students,
+                    board,
+                    data.statsId
+                );
+
             });
 
         }
 
 
-        // Save Manual Amounts
 
-        async function saveFeesAmounts() {
-
-            if (selectedFeesStudentId === null) return;
-
-            const paidInput = document.getElementById("feesPaidInput").value;
-            const remainingInput =
-                document.getElementById("feesRemainingInput").value;
-
-            if (paidInput === "" || remainingInput === "") {
-
-                alert("Please enter both Paid and Remaining amounts.");
-                return;
-            }
-
-            const paid = Number(paidInput);
-            const remaining = Number(remainingInput);
-
-            if (!Number.isFinite(paid) || !Number.isFinite(remaining) ||
-                paid < 0 || remaining < 0) {
-
-                alert("Please enter valid non-negative amounts.");
-                return;
-            }
-
-            const saveButton = document.getElementById("feesSaveBtn");
-            const status = document.getElementById("feesEditorStatus");
-
-            saveButton.disabled = true;
-            saveButton.textContent = "Saving...";
-
-            try {
-
-                feesAmounts[selectedFeesStudentId] = {
-                    paid: paid,
-                    remaining: remaining
-                };
-
-                await DB.put("settings", {
-                    key: FEES_REMINDER_KEY,
-                    value: feesAmounts
-                });
-
-                status.style.color = "green";
-                status.textContent = "Amounts saved successfully.";
-
-                renderFeesStudents();
-
-                setTimeout(() => {
-                    document.getElementById("feesEditor").style.display =
-                        "none";
-                    selectedFeesStudentId = null;
-                }, 700);
-
-            } catch (error) {
-
-                console.error("Fees reminder save error:", error);
-
-                status.style.color = "red";
-                status.textContent = "Unable to save amounts. Please try again.";
-
-            } finally {
-
-                saveButton.disabled = false;
-                saveButton.textContent = "Save Amounts";
-
-            }
-
-        }
-
-
-        // Cancel Editing
-
-        function cancelFeesEditor() {
-
-            selectedFeesStudentId = null;
-
-            document.getElementById("feesEditor").style.display = "none";
-
-        }
-
-
-        // Fees Reminder Events
-
-        document.getElementById("feesSearch")
-            .addEventListener("input", renderFeesStudents);
-
-        document.getElementById("feesClassFilter")
-            .addEventListener("change", renderFeesStudents);
-
-        document.getElementById("feesBoardFilter")
-            .addEventListener("change", renderFeesStudents);
-
-        document.getElementById("feesSaveBtn")
-            .addEventListener("click", saveFeesAmounts);
-
-        document.getElementById("feesCancelBtn")
-            .addEventListener("click", cancelFeesEditor);
-
-
-        // Load Dashboard
+        // LOAD DASHBOARD
 
         async function loadDashboard() {
 
@@ -1017,93 +912,66 @@
 
                 await DB.init();
 
+
+                // GET STUDENTS
+
                 const students = await DB.getAll("students");
-                const payments = await DB.getAll("payments");
 
-                allStudents = students;
 
-                // Active Students
+                // ACTIVE STUDENTS
 
-                const active = students.filter(
-                    s => (s.status || "Active") === "Active"
+                const active = students.filter(student =>
+
+                    (student.status || "Active") === "Active"
+
                 );
 
-                // Fees Collected
 
-                const collected = payments.reduce(
-                    (sum, p) => sum + Number(p.amount || 0), 0
-                );
+                // OVERALL STATISTICS
 
-                // Total Fees
+                document.getElementById("totalStudents")
+                    .textContent = students.length;
 
-                const totalFees = students.reduce(
-                    (sum, s) => sum + Number(s.totalFees || 0), 0
-                );
 
-                // Board Count
+                document.getElementById("activeStudents")
+                    .textContent = active.length;
 
-                const countBoard = board => students.filter(
-                    s => String(s.board || "").trim().toUpperCase() === board
-                ).length;
 
-                // Overall Statistics
+                // BOARD STATISTICS
 
-                document.getElementById("totalStudents").textContent =
-                    students.length;
+                updateBoardStatistics(students);
 
-                document.getElementById("activeStudents").textContent =
-                    active.length;
 
-                document.getElementById("totalCollected").textContent =
-                    formatRupees(collected);
+                // DATABASE STATUS
 
-                document.getElementById("pendingFees").textContent =
-                    formatRupees(Math.max(0, totalFees - collected));
-
-                // Board-wise Totals
-
-                document.getElementById("sscStudents").textContent =
-                    countBoard("SSC");
-
-                document.getElementById("cbseStudents").textContent =
-                    countBoard("CBSE");
-
-                document.getElementById("icseStudents").textContent =
-                    countBoard("ICSE");
-
-                // Standard-wise Counts
-
-                displayClassStats(students, "SSC", "sscClassStats");
-                displayClassStats(students, "CBSE", "cbseClassStats");
-                displayClassStats(students, "ICSE", "icseClassStats");
-
-                // Load Fees Reminder
-
-                await loadFeesAmounts();
-
-                populateClassFilter(students);
-
-                renderFeesStudents();
-
-                // Database Status
-
-                document.getElementById("databaseStatus").textContent =
+                document.getElementById("databaseStatus")
+                    .textContent =
                     "Database connected successfully.";
+
 
             }
 
             catch (error) {
 
-                document.getElementById("databaseStatus").textContent =
+                document.getElementById("databaseStatus")
+                    .textContent =
                     "Database connection failed. Please reload the page.";
 
-                console.error(error);
+
+                console.error(
+                    "Dashboard loading error:",
+                    error
+                );
 
             }
 
         }
 
+
+        // START
+
         loadDashboard();
+
 
     </script>
 

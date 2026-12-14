@@ -5,10 +5,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Add Student | Shivam Tutorials</title>
+
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/responsive.css">
+
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </head>
+
 <body>
 
 <header class="main-header">
@@ -52,7 +55,6 @@
         <label>Class / Course *</label>
 
         <select id="className" required>
-
           <option value="">Select Class</option>
 
           <option>Nursery</option>
@@ -72,13 +74,11 @@
 
           <option>11th PCM</option>
           <option>11th PCMB</option>
-
           <option>12th PCM</option>
           <option>12th PCMB</option>
 
           <option>Diploma</option>
           <option>Degree</option>
-
         </select>
       </div>
 
@@ -86,19 +86,16 @@
         <label>Board</label>
 
         <select id="board">
-
           <option value="">Select Board</option>
-
           <option>SSC</option>
           <option>CBSE</option>
           <option>ICSE</option>
           <option>Other</option>
-
         </select>
       </div>
 
       <div class="form-group">
-        <label>WhatsApp Number</label>
+        <label>Parent WhatsApp Number</label>
 
         <input
           type="tel"
@@ -136,10 +133,7 @@
         Save Student
       </button>
 
-      <a
-        href="view-students.html"
-        class="btn btn-secondary"
-      >
+      <a href="view-students.html" class="btn btn-secondary">
         View Students
       </a>
 
@@ -161,21 +155,125 @@
 const dateInput = document.getElementById("admissionDate");
 
 function today() {
-
   const d = new Date();
 
   return new Date(
     d.getTime() - d.getTimezoneOffset() * 60000
   ).toISOString().slice(0, 10);
-
 }
 
 dateInput.value = today();
+
+function formatDate(date) {
+
+  if (!date) return "";
+
+  const parts = date.split("-");
+
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+
+}
+
+
+// CREATE WHATSAPP MESSAGE
+
+function createRegistrationMessage(student) {
+
+  return `Namaste Parent,
+
+We are pleased to inform you that your child has been successfully registered at SHIVAM TUTORIALS.
+
+ADMISSION DETAILS
+
+Student Name: ${student.name}
+Student ID: ${student.studentCode}
+Class / Course: ${student.className}
+Board: ${student.board || "Not Specified"}
+Total Fees: ₹${student.totalFees.toLocaleString("en-IN")}
+Admission Date: ${formatDate(student.admissionDate)}
+
+Thank you for choosing Shivam Tutorials.
+
+We look forward to being a part of your child's educational journey.
+
+Regards,
+SHIVAM TUTORIALS
+Education with Excellence • Since 2019`;
+
+}
+
+
+// OPEN WHATSAPP
+
+function sendRegistrationWhatsApp(student) {
+
+  if (!student.whatsapp) {
+
+    Swal.fire({
+      icon: "info",
+      title: "Registration Successful",
+      text: "Student saved, but no WhatsApp number was provided."
+    });
+
+    return;
+  }
+
+  const message = createRegistrationMessage(student);
+
+  const phone = "91" + student.whatsapp;
+
+  const whatsappURL =
+    "https://wa.me/" +
+    phone +
+    "?text=" +
+    encodeURIComponent(message);
+
+  Swal.fire({
+
+    icon: "success",
+
+    title: "Student Registered!",
+
+    html: `
+      <p><b>${student.name}</b> has been successfully registered.</p>
+      <p>Would you like to send the registration confirmation on WhatsApp?</p>
+    `,
+
+    showCancelButton: true,
+
+    confirmButtonText: "Send WhatsApp",
+
+    cancelButtonText: "Later",
+
+    confirmButtonColor: "#25D366",
+
+    cancelButtonColor: "#777"
+
+  }).then((result) => {
+
+    if (result.isConfirmed) {
+
+      window.open(whatsappURL, "_blank");
+
+    }
+
+  });
+
+}
+
+
+// SAVE STUDENT
 
 document.getElementById("studentForm")
 .addEventListener("submit", async function(e) {
 
   e.preventDefault();
+
+  const submitButton = this.querySelector(
+    'button[type="submit"]'
+  );
+
+  submitButton.disabled = true;
 
   try {
 
@@ -217,61 +315,65 @@ document.getElementById("studentForm")
 
     };
 
+
+    // VALIDATION
+
     if (!student.name) {
-
-      throw new Error(
-        "Please enter the student's name."
-      );
-
+      throw new Error("Please enter student name.");
     }
 
     if (
       student.whatsapp &&
       !/^[0-9]{10}$/.test(student.whatsapp)
     ) {
-
       throw new Error(
         "Enter a valid 10-digit WhatsApp number."
       );
-
     }
 
     if (
       !Number.isFinite(student.totalFees) ||
       student.totalFees < 0
     ) {
-
-      throw new Error(
-        "Enter a valid total fee amount."
-      );
-
+      throw new Error("Enter a valid total fee amount.");
     }
+
+    if (!student.admissionDate) {
+      throw new Error("Please select admission date.");
+    }
+
+
+    // SAVE IN DATABASE
 
     await DB.add("students", student);
 
-    await Swal.fire({
 
-      icon: "success",
-
-      title: "Student Added",
-
-      text:
-        student.name +
-        " has been registered successfully."
-
-    });
+    // RESET FORM
 
     this.reset();
 
     dateInput.value = today();
 
-  } catch (error) {
+
+    // WHATSAPP REGISTRATION MESSAGE
+
+    sendRegistrationWhatsApp(student);
+
+  }
+
+  catch (error) {
 
     Swal.fire(
       "Unable to Save",
       error.message || "Please try again.",
       "error"
     );
+
+  }
+
+  finally {
+
+    submitButton.disabled = false;
 
   }
 
